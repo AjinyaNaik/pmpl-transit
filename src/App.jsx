@@ -14,6 +14,7 @@ import { BusIcon } from './ui.jsx';
 import Welcome, { welcomeSeen } from './Welcome.jsx';
 import Feedback from './Feedback.jsx';
 import { feedbackEnabled } from './feedbackForm.js';
+import { COPYRIGHT } from './copyright.js';
 
 const NO_LEGS = [];
 const MOVE_THRESHOLD_M = 25; // ignore GPS jitter smaller than this
@@ -247,7 +248,7 @@ export default function App() {
     <>
       <MapView
         vehicles={shown} routes={routes} drawn={drawn} bounds={bounds} highlight={legRoutes}
-        nextBuses={nextBuses} tripEnds={tripEnds} walkPaths={{ first: walks.first?.path, last: walks.last?.path }} userLoc={userLoc} nearestStopPoint={nearestStop?.stopPoint} focusStops={focusStops}
+        nextBuses={nextBuses} tripEnds={tripEnds} walkPaths={{ first: walks.first?.path, last: walks.last?.path }} userLoc={userLoc} userAsPerson={sel?.kind === 'route'} nearestStopPoint={nearestStop?.stopPoint} focusStops={focusStops}
         onBusClick={v => showRoute(v.routeId)} onLocate={setUserLoc}
       />
       {feedbackEnabled && (
@@ -260,6 +261,7 @@ export default function App() {
       <aside id="sheet">
         {!showTopbar && header}
         <div className="sheet-body">{body}</div>
+        <footer className="sheet-foot">{COPYRIGHT}</footer>
       </aside>
       {showWelcome && <Welcome guideOpen={showWelcome === 'guide'} onClose={() => setShowWelcome(null)}
         onFeedback={feedbackEnabled ? () => { setShowWelcome(null); setFeedbackOpen(true); } : null} />}

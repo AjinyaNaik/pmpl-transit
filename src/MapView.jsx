@@ -9,7 +9,7 @@ import { setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { maplibreGL } from '@maplibre/maplibre-gl-leaflet'; // vector basemap as a Leaflet layer
 import { routeColor } from './colors.js';
-import { BUS_PATH, LOCATE_PATH } from './icons.js';
+import { BUS_PATH, LOCATE_PATH, PERSON_PATH } from './icons.js';
 import { fmtAway } from './planner.js';
 import { GEOCODER_CREDIT } from './geocode.js';
 
@@ -61,6 +61,13 @@ const stopIcon = (color, size = 'md') => cached(`s${color}${size}`, () => html(
 const STOP_Z = 500; // above route lines, below buses
 const FOCUS_STOP = '#10b26c';
 const COMPACT_OVER = 300; // above this many buses on the map, plain dots instead of chips
+// The rider, shown as a person while exploring a route (a plain dot is enough elsewhere).
+const personIcon = () => cached('person', () => L.divIcon({
+  className: 'you-marker',
+  html: `<div class="you"><span class="you-pulse"></span><span class="you-badge"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="${PERSON_PATH}"/></svg></span><span class="you-label">You</span></div>`,
+  iconSize: [44, 60], iconAnchor: [22, 22],
+}));
+
 const pinIcon = label => cached(`p${label}`, () => html(`<div class="pin ${label === 'A' ? 'start' : 'end'}"><span>${label}</span></div>`));
 
 const ago = s => {
@@ -169,7 +176,7 @@ function RouteLayers({ drawn }) {
   ));
 }
 
-export default function MapView({ vehicles, routes, drawn, bounds, highlight, nextBuses, tripEnds, walkPaths = {}, userLoc, nearestStopPoint, focusStops = [], onBusClick, onLocate, onMapClick }) {
+export default function MapView({ vehicles, routes, drawn, bounds, highlight, nextBuses, tripEnds, walkPaths = {}, userLoc, userAsPerson = false, nearestStopPoint, focusStops = [], onBusClick, onLocate, onMapClick }) {
   const firstStop = drawn[0]?.stops[0];
   const lastLeg = drawn[drawn.length - 1];
   const lastStop = lastLeg?.stops[lastLeg.stops.length - 1];
@@ -204,7 +211,9 @@ export default function MapView({ vehicles, routes, drawn, bounds, highlight, ne
           <Tooltip direction="top" offset={[0, -30]}>Bus stop: {name}</Tooltip>
         </Marker>
       ))}
-      {userLoc && <CircleMarker center={userLoc} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }} />}
+      {userLoc && (userAsPerson
+        ? <Marker position={userLoc} icon={personIcon()} zIndexOffset={2500} interactive={false} />
+        : <CircleMarker center={userLoc} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }} />)}
 
       {vehicles.map(v => {
         if (nextIds.has(v.id)) return null;

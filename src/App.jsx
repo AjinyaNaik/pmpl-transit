@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFeed, useRoutes, useNetwork, useRouteDetails } from './data.js';
-import { buildIndex, legKey, dist, placeNearestStop, busesToPlace, approachingBuses, estimateTrip } from './planner.js';
+import { buildIndex, legKey, dist, placeNearestStop, placeFromPoint, busesToPlace, approachingBuses, estimateTrip } from './planner.js';
 import { useWalks } from './walking.js';
 import { useTrips } from './useTrips.js';
 import { layoutLegs } from './layout.js';
@@ -122,7 +122,7 @@ export default function App() {
   // With only a starting point entered, frame its stops.
   const bounds = useMemo(() => {
     if (drawn.length) return [...drawn.flatMap(d => d.seg), ...(tripEnds ? [from?.point, to?.point].filter(Boolean) : [])];
-    if (from && index && !sel) return [...from.stops.map(s => [index.stops[s][1], index.stops[s][2]]), ...(from.point ? [from.point] : [])];
+    if (from && !from.auto && index && !sel) return [...from.stops.map(s => [index.stops[s][1], index.stops[s][2]]), ...(from.point ? [from.point] : [])];
     return [];
   }, [drawn, sel, from, index]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -134,8 +134,19 @@ export default function App() {
   // The stop(s) whose arriving buses the map shows: the starting point once entered, otherwise the
   // rider's nearest stop (if location is allowed).
   const nearestStop = useMemo(() => (index && userLoc ? placeNearestStop(index, userLoc) : null), [index, userLoc]);
-  const focusPlace = from ?? nearestStop;
-  const focusLabel = from ? from.label : nearestStop ? `${nearestStop.label} (your nearest stop)` : null;
+
+  // With location shared, the start defaults to "My location" (and follows the rider) until they type,
+  // clear or swap it themselves. The auto start doesn't change what the home map shows: buses heading
+  // to the nearest stop.
+  const autoFrom = useRef(true);
+  const setFromByUser = p => { autoFrom.current = false; setFrom(p); };
+  useEffect(() => {
+    if (index && userLoc && autoFrom.current) setFrom({ ...placeFromPoint(index, userLoc, 'My location'), auto: true });
+  }, [index, userLoc]);
+
+  const typedFrom = from && !from.auto ? from : null;
+  const focusPlace = typedFrom ?? nearestStop ?? from;
+  const focusLabel = typedFrom ? typedFrom.label : nearestStop ? `${nearestStop.label} (your nearest stop)` : from?.label ?? null;
 
   // Which buses go on the map. A search shows every match; an open route shows all its buses; otherwise
   // only buses heading to the focus stop(s), plus those heading to the shown trip's boarding/change stops.
@@ -171,7 +182,7 @@ export default function App() {
       : <><span className="live-dot" />{vehicles.length.toLocaleString()} buses live{newest ? ` · ${ago(newest)}` : ''}</>;
 
   let body;
-  const searchCard = <SearchCard index={index} from={from} to={to} setFrom={setFrom} setTo={setTo} userLoc={userLoc} />;
+  const searchCard = <SearchCard index={index} from={from} to={to} setFrom={setFromByUser} setTo={setTo} userLoc={userLoc} />;
   // Phones: start/destination float at the top; the sheet below holds nearby buses, results and details.
   // The top bar hides while a trip's steps or a route are open, to give the map room.
   const showTopbar = isPhone && sel?.kind !== 'route' && !(detailOpen && shownTrip);

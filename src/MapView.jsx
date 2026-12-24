@@ -53,8 +53,9 @@ const dotIcon = (color, dim) => cached(`d${color}${dim}`, () => html(`<div class
 const MARKER_GLYPH = { sm: 15, md: 17, lg: 19, xl: 23 };
 // eta (minutes, optional): the bus is on its way to the rider's stop; it pulses and shows the time.
 const etaText = m => (m < 1 ? 'now' : `${Math.round(m)} min`);
-const busMarkerIcon = (n, plate, color, size, eta = null) => cached(`m${n}|${plate}|${color}|${size}|${eta == null ? '' : etaText(eta)}`, () => html(
-  `<div class="bus-marker ${size}${eta == null ? '' : ' arriving'}" style="--bc:${color}"><div class="bus-circle" style="background:${color}">${busSvg(MARKER_GLYPH[size])}</div>` +
+// pulse: animate without a time on the label (the next bus to catch already has its own label).
+const busMarkerIcon = (n, plate, color, size, eta = null, pulse = eta != null) => cached(`m${n}|${plate}|${color}|${size}|${eta == null ? '' : etaText(eta)}|${pulse}`, () => html(
+  `<div class="bus-marker ${size}${pulse ? ' arriving' : ''}" style="--bc:${color}"><div class="bus-circle" style="background:${color}">${busSvg(MARKER_GLYPH[size])}</div>` +
   `<div class="bus-tag"><b>${esc(n)}</b>${plate ? ` · ${esc(plate)}` : ''}${eta == null ? '' : ` · <span class="bus-eta">${etaText(eta)}</span>`}</div></div>`));
 const plateOf = v => v.plate || v.label || v.vid || '';
 // Bus-stop sign: square head with a bus glyph on a short pole; the pole's foot is the stop position.
@@ -250,7 +251,7 @@ export default function MapView({ vehicles, routes, drawn, bounds, highlight, ne
       {nextBuses.map(({ v, li, ...n }) => {
         const num = routes[v.routeId]?.n ?? v.routeId;
         return (
-          <Marker key={`next-${v.id}`} position={[v.lat, v.lon]} icon={busMarkerIcon(num, plateOf(v), routeColor(num), 'xl')} zIndexOffset={3000}>
+          <Marker key={`next-${v.id}`} position={[v.lat, v.lon]} icon={busMarkerIcon(num, plateOf(v), routeColor(num), 'xl', null, true)} zIndexOffset={3000}>
             <Tooltip permanent direction="top" offset={[0, -24]} className="next-bus-label">
               {fmtAway(n, li === 0 ? 'your stop' : 'the change stop')}
             </Tooltip>

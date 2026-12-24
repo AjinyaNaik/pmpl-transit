@@ -183,12 +183,18 @@ export default function App() {
     return { pos, name, point: [lat, lon], walkM: dist(userLoc, [lat, lon]) };
   }, [sel, index, userLoc]);
 
-  // Buses on the explored route still heading to the rider's stop (id -> minutes away). These pulse;
-  // buses that have already passed the stop are drawn as usual.
+  // Buses still heading to the rider's stop (id -> minutes away). These pulse; buses that have already
+  // passed it are drawn as usual. Exploring a route: the rider's stop on it. A trip: each leg's boarding
+  // stop (the start, and the change stop for a trip with a change).
   const arriving = useMemo(() => {
-    if (!yourStop || !index) return null;
+    if (!index) return null;
+    const legsTo = sel?.kind === 'trip' ? sel.legs
+      : yourStop ? [{ routeId: sel.routeId, from: yourStop.pos }] : [];
+    if (!legsTo.length) return null;
     const m = new Map();
-    approachingBuses(index, vehicles, { routeId: sel.routeId, from: yourStop.pos }).forEach(b => m.set(b.v.id, b.etaMin));
+    for (const leg of legsTo) {
+      approachingBuses(index, vehicles, leg).forEach(b => { if (!m.has(b.v.id)) m.set(b.v.id, b.etaMin); });
+    }
     return m;
   }, [yourStop, index, vehicles, sel]);
 

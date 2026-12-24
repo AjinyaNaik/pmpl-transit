@@ -3,9 +3,10 @@ import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, Tooltip
 import L from 'leaflet';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { setWorkerUrl } from 'maplibre-gl';
-// MapLibre finds its worker next to its own module, which breaks once Vite bundles it; hand it a
-// worker that Vite builds (with its imports) instead.
-import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+// MapLibre finds its worker next to its own module, which breaks once Vite bundles it. Ship MapLibre's
+// pre-built, self-contained worker file untouched (`?url` copies it as-is) and point MapLibre at it.
+// Don't let Vite re-bundle it (`?worker`): the minified production build breaks it ("e is not defined").
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { maplibreGL } from '@maplibre/maplibre-gl-leaflet'; // vector basemap as a Leaflet layer
 import { routeColor } from './colors.js';
 import { BUS_PATH, LOCATE_PATH } from './icons.js';

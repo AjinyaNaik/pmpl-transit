@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BusIcon } from './ui.jsx';
+import { BusIcon, LiveIcon } from './ui.jsx';
 
 // First-visit welcome and disclaimer. Seen-state lives in this browser's localStorage, so it shows once
 // per browser; the "About" button in the header reopens it. Bump the key to show a changed text again.
@@ -13,7 +13,7 @@ const SEARCH_BY = import.meta.env.VITE_OLA_MAPS_KEY
 export const welcomeSeen = () => { try { return localStorage.getItem(SEEN_KEY) === '1'; } catch { return false; } };
 const markSeen = () => { try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* private mode: shows again next time */ } };
 
-export default function Welcome({ onClose }) {
+export default function Welcome({ onClose, onFeedback, guideOpen = false }) {
   const btn = useRef(null);
   const close = () => { markSeen(); onClose(); };
   useEffect(() => {
@@ -60,11 +60,74 @@ export default function Welcome({ onClose }) {
             in search and the points of a walking route are sent to the services above.
           </p>
 
+          <details className="guide" open={guideOpen}>
+            <summary>How to read the app</summary>
+
+            <h4>Trip results</h4>
+            <dl>
+              <dt><span className="g-big">24 min</span></dt>
+              <dd>Door to door: walk to the stop, wait, ride (and change), walk to your destination. Below it: when you'd arrive, stops ridden, and whether there's a change.</dd>
+              <dt><span className="g-live"><LiveIcon /> 6 min</span></dt>
+              <dd>When the next bus you can catch reaches your boarding stop, from its live position.</dd>
+              <dt>Leave in 3 min</dt>
+              <dd>You have this much time before you need to start walking to the stop.</dd>
+              <dt>Leave now</dt>
+              <dd>Start walking now to make that bus.</dd>
+              <dt><span className="g-hurry">Hurry!</span></dt>
+              <dd>The bus is due at about the time you'd reach the stop. Walk fast, or plan for the next one.</dd>
+              <dt>Next bus too soon to catch</dt>
+              <dd>A bus is coming, but it reaches the stop before you can walk there. The time assumes about a 10 minute wait for the one after it. Shown only when no option has a bus you can catch.</dd>
+              <dt>Next bus not tracked yet</dt>
+              <dd>No live bus could be matched for this trip yet. The time assumes about a 10 minute wait.</dd>
+              <dt><span className="g-tag">Recommended</span></dt>
+              <dd>The direct bus, unless its stop is a long walk (over 600 m) and a trip with one change starts at least 300 m closer.</dd>
+            </dl>
+            <p className="welcome-small">Trips are sorted by arrival time, and only trips with a live bus on the way are shown. They update every 15 seconds.</p>
+
+            <h4>Trip steps</h4>
+            <dl>
+              <dt>4 stops away · ~7 min</dt>
+              <dd>Where the live bus is: how many stops before yours, and roughly when it gets there. "Approaching your stop" and "at your stop" mean it's almost there.</dd>
+              <dt>Walk 6 min (estimate)</dt>
+              <dd>A straight-line guess. It's replaced by the real walking route when that loads.</dd>
+            </dl>
+
+            <h4>Near you</h4>
+            <dl>
+              <dt><span className="g-live"><LiveIcon /> Now</span> then 8 min</dt>
+              <dd>Lines with a bus heading to a stop within about 500 m of you. "Now" means arriving within a minute; "then" is the bus after it.</dd>
+            </dl>
+
+            <h4>Search</h4>
+            <dl>
+              <dt>Closest match</dt>
+              <dd>The exact address wasn't found, so this is the nearest known place or area. Close enough to pick the right bus stop.</dd>
+              <dt>Bus stop · 12 routes</dt>
+              <dd>A PMPML stop and how many routes serve it.</dd>
+            </dl>
+
+            <h4>On the map</h4>
+            <dl>
+              <dt>Large coloured bus</dt>
+              <dd>The bus to catch for the trip you picked, labelled with route and number plate.</dd>
+              <dt>Grey buses and dots</dt>
+              <dd>Other buses heading to your starting point, or to your nearest stop before you've searched. They become dots when there are many.</dd>
+              <dt>Green stop signs</dt>
+              <dd>Your nearest stop, or the stops at your starting point. Signs along a route mark its key stops; small dots are the other stops.</dd>
+              <dt>A and B pins</dt>
+              <dd>Your start and destination.</dd>
+            </dl>
+            <p className="welcome-small">The line under the title shows how many buses are live, or heading to your stop, and how fresh the data is.</p>
+          </details>
+
           <h3>Feedback welcome</h3>
           <p>
             I'm open to feedback: ideas, bugs, a wrong route or a missing stop.
-            {FEEDBACK_URL && <> <a href={FEEDBACK_URL} target="_blank" rel="noreferrer">Send feedback</a>.</>}
+            {!onFeedback && FEEDBACK_URL && <> <a href={FEEDBACK_URL} target="_blank" rel="noreferrer">Send feedback</a>.</>}
           </p>
+          {onFeedback && (
+            <button type="button" className="fb-open" onClick={() => { markSeen(); onFeedback(); }}>Send feedback</button>
+          )}
         </div>
         <button ref={btn} type="button" className="welcome-ok" onClick={close}>Got it</button>
       </div>

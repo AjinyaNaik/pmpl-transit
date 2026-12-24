@@ -535,3 +535,9 @@ button { font: inherit; color: inherit; }
   .bus-marker.arriving .bus-circle, .bus-marker.arriving .bus-circle::before, .bus-marker.arriving .bus-circle::after, .ls-bus.arriving { animation: none; }
   .bus-marker.arriving .bus-circle::before { transform: scale(1.4); opacity: .5; }
 }
+
+/* back button in the header (route and trip-steps views) */
+.sheet-head .back-btn { width: 34px; height: 34px; font-size: 28px; font-weight: 400; margin-right: 2px; padding-bottom: 3px; }
+@media (max-width: 700px) {
+  .sheet-head .back-btn { width: 30px; height: 30px; font-size: 24px; }
+}

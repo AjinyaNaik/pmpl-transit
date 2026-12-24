@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { nearestStopPos, headsign, fmtDist } from './planner.js';
 import { routeColor } from './colors.js';
-import { RouteBadge, BusIcon, BackButton } from './ui.jsx';
+import { RouteBadge, BusIcon } from './ui.jsx';
 
 // Line view: every stop of a route with live buses shown at their nearest stop.
-export default function RouteDetail({ routeId, focusPos, yourStop, arriving, index, routes, vehicles, onBack }) {
+export default function RouteDetail({ routeId, focusPos, yourStop, arriving, index, routes, vehicles }) {
   const r = routes[routeId];
   const n = r?.n ?? routeId;
   const list = index?.routes[routeId] ?? [];
@@ -28,7 +28,6 @@ export default function RouteDetail({ routeId, focusPos, yourStop, arriving, ind
   return (
     <div className="detail">
       <div className="detail-head">
-        <BackButton onClick={onBack} />
         <RouteBadge n={n} size="lg" />
         <div>
           <div className="detail-title small">towards {headsign(r?.name)}</div>

@@ -10,7 +10,7 @@ import TripResults from './TripResults.jsx';
 import TripDetail from './TripDetail.jsx';
 import RouteDetail from './RouteDetail.jsx';
 import Nearby from './Nearby.jsx';
-import { BusIcon } from './ui.jsx';
+import { BusIcon, BackButton } from './ui.jsx';
 import Welcome, { welcomeSeen } from './Welcome.jsx';
 import Feedback from './Feedback.jsx';
 import { feedbackEnabled } from './feedbackForm.js';
@@ -221,9 +221,9 @@ export default function App() {
   const showTopbar = isPhone && sel?.kind !== 'route' && !(detailOpen && shownTrip);
 
   if (sel?.kind === 'route') {
-    body = <RouteDetail routeId={sel.routeId} focusPos={yourStop?.pos ?? sel.pos} yourStop={yourStop} arriving={arriving} index={index} routes={routes} vehicles={vehicles} onBack={closeRoute} />;
+    body = <RouteDetail routeId={sel.routeId} focusPos={yourStop?.pos ?? sel.pos} yourStop={yourStop} arriving={arriving} index={index} routes={routes} vehicles={vehicles} />;
   } else if (detailOpen && shownTrip) {
-    body = <TripDetail trip={shownTrip} from={from} to={to} index={index} routes={routes} onBack={() => setDetailOpen(false)} />;
+    body = <TripDetail trip={shownTrip} from={from} to={to} index={index} routes={routes} />;
   } else {
     body = (
       <>
@@ -261,9 +261,13 @@ export default function App() {
     `${isPhone ? 'Phone' : 'Desktop'} ${window.innerWidth}x${window.innerHeight}`,
   ].filter(Boolean).join(' · ');
 
+  // Back, from a route or a trip's steps: kept in the header so it never scrolls out of view.
+  const onBack = sel?.kind === 'route' ? closeRoute : detailOpen && shownTrip ? () => setDetailOpen(false) : null;
+
   const header = (
     <header className="sheet-head">
-      <div className="brand"><span className="brand-mark"><BusIcon size={16} /></span> PMPML Transit
+      <div className="brand">
+        {onBack && <BackButton onClick={onBack} />}<span className="brand-mark"><BusIcon size={16} /></span> PMPML Transit
         <button type="button" className="about-btn" onClick={() => setShowWelcome('guide')} aria-label="About this app and how to read it">i</button>
       </div>
       <div className="status">{status}</div>

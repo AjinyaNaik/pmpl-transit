@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BusIcon, LiveIcon } from './ui.jsx';
+import { COPYRIGHT } from './copyright.js';
 
 // First-visit welcome and disclaimer. Seen-state lives in this browser's localStorage, so it shows once
 // per browser; the "About" button in the header reopens it. Bump the key to show a changed text again.
@@ -130,6 +131,7 @@ export default function Welcome({ onClose, onFeedback, guideOpen = false }) {
           )}
         </div>
         <button ref={btn} type="button" className="welcome-ok" onClick={close}>Got it</button>
+        <p className="welcome-copy">{COPYRIGHT} Unofficial; not affiliated with PMPML.</p>
       </div>
     </div>
   );

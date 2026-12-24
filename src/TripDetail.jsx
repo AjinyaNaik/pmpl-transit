@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { fmtMin, fmtDist, fmtAway, clock, headsign } from './planner.js';
 import { routeColor } from './colors.js';
-import { RouteBadge, WalkIcon, LiveIcon, BackButton } from './ui.jsx';
+import { RouteBadge, WalkIcon, LiveIcon } from './ui.jsx';
 
 function Leg({ leg, li, bus, missed, boardAt, rideMin, index, routes }) {
   const [open, setOpen] = useState(false);
@@ -40,13 +40,12 @@ function Leg({ leg, li, bus, missed, boardAt, rideMin, index, routes }) {
   );
 }
 
-export default function TripDetail({ trip, from, to, index, routes, onBack }) {
+export default function TripDetail({ trip, from, to, index, routes }) {
   const { legs, est } = trip;
   const at = min => est.now + min * 60000;
   return (
     <div className="detail">
       <div className="detail-head">
-        <BackButton onClick={onBack} />
         <div>
           <div className="detail-title">{fmtMin(est.total)}</div>
           <div className="muted">Arrive {clock(est.arrive)} · {trip.stops} stops{trip.transfers ? ' · 1 change' : ''}</div>

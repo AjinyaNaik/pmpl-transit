@@ -1,0 +1,29 @@
+Copyright (c) 2026 Ajinkya Naik. All rights reserved.
+
+Using the app: everyone is welcome to use the PMPML Transit web app, free of charge.
+The restrictions below are about the source code, not about using the app.
+
+PMPML Transit (this software, including its source code, design, user interface,
+text and documentation) is the property of Ajinkya Naik and is protected by
+copyright law.
+
+No licence is granted. Without prior written permission from the copyright holder,
+you may not copy, reproduce, modify, merge, publish, distribute, sublicense, sell,
+host or deploy this software or any part of it, or create derivative works based
+on it. Viewing the source code where it is published does not grant any of these
+rights.
+
+Third-party material is not covered by this notice and remains under its own
+terms, including:
+  - open-source libraries listed in package.json (React, Leaflet, MapLibre GL and
+    others), each under its own licence;
+  - bus route, stop and timetable data from croyla/pmpml-gtfs (MIT-0);
+  - live bus data from the PMPML real-time feed via BLRTransit;
+  - map data (c) OpenStreetMap contributors (ODbL), map tiles from OpenFreeMap and
+    OpenMapTiles, address search by Ola Maps, Photon and Nominatim, and walking
+    routes from FOSSGIS OSRM.
+
+"PMPML" is the name of Pune Mahanagar Parivahan Mahamandal Ltd. This is an
+unofficial project and is not affiliated with or endorsed by PMPML.
+
+For permission requests, contact the copyright holder.

@@ -85,6 +85,7 @@ button { font: inherit; color: inherit; }
 .live-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 rgba(16,178,108,.6); animation: pulse 2s infinite; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16,178,108,.6); } 70% { box-shadow: 0 0 0 7px rgba(16,178,108,0); } 100% { box-shadow: 0 0 0 0 rgba(16,178,108,0); } }
 .sheet-body { flex: 1; overflow-y: auto; padding: 12px; }
+.sheet-foot { flex: none; padding: 6px 12px 8px; text-align: center; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 .section-title { margin: 16px 4px 8px; font-size: 17px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .empty { padding: 14px; color: var(--muted); background: #fff; border-radius: 12px; font-size: 18.5px; }
 .empty.small { font-size: 17px; padding: 10px 14px; }
@@ -429,6 +430,7 @@ button { font: inherit; color: inherit; }
   color: #fff; font-size: 16px; font-weight: 800; cursor: pointer;
 }
 .welcome-ok:hover { background: var(--accent-dark); }
+.welcome-ok + .welcome-copy { margin: -8px 20px 14px; text-align: center; font-size: 12px; color: var(--muted); }
 .guide { margin: 16px 0 4px; border: 1px solid #262e34; border-radius: 12px; padding: 0 14px; }
 .guide summary { padding: 12px 0; font-weight: 800; cursor: pointer; }
 .guide[open] summary { border-bottom: 1px solid #262e34; margin-bottom: 4px; }
@@ -475,4 +477,67 @@ button { font: inherit; color: inherit; }
 @media (max-width: 700px) {
   .map-btn.feedback-fab { top: calc(var(--topbar-h, 0px) + 66px); width: 40px; height: 34px; padding: 0; }
   .map-btn.feedback-fab .fb-label { display: none; }
+}
+
+/* ---------- the rider while exploring a route ---------- */
+.you-marker { background: none; border: none; }
+.you { position: relative; width: 44px; height: 60px; display: flex; flex-direction: column; align-items: center; }
+.you-badge {
+  position: relative; z-index: 1; margin-top: 3px; width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: #1a73e8; color: #fff; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35);
+}
+.you-pulse {
+  position: absolute; top: 0; left: 0; width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(26,115,232,.35); animation: you-pulse 2s ease-out infinite;
+}
+@keyframes you-pulse { 0% { transform: scale(.7); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+.you-label {
+  margin-top: 2px; padding: 1px 6px; border-radius: 6px; background: #1a73e8; color: #fff;
+  font-size: 11px; font-weight: 800; line-height: 1.4; box-shadow: 0 1px 3px rgba(0,0,0,.3);
+}
+@media (prefers-reduced-motion: reduce) { .you-pulse { animation: none; opacity: .5; } }
+
+/* ---------- the rider's stop while exploring a route ---------- */
+.your-stop .stop-sign.lg { --s: 34px; }
+.your-stop .stop-head { box-shadow: 0 0 0 4px rgba(16,178,108,.35), 0 2px 6px rgba(0,0,0,.45); }
+.your-stop-tag {
+  /* above the sign, so it never sits under the rider's own marker when they're at the stop */
+  position: absolute; left: 0; top: -52px; transform: translate(-50%, -100%); white-space: nowrap;
+  padding: 2px 8px; border-radius: 7px; background: #10b26c; color: #fff;
+  font-size: 12px; font-weight: 800; line-height: 1.4; box-shadow: 0 1px 4px rgba(0,0,0,.35); pointer-events: none;
+}
+.ls-you {
+  display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 6px; vertical-align: 2px;
+  background: #143526; color: #3ddc97; font-size: 12px; font-weight: 800; white-space: nowrap;
+}
+.line-stops li.focus .ls-dot { background: #10b26c !important; box-shadow: 0 0 0 2px #10b26c !important; }
+@media (max-width: 700px) {
+  .your-stop .stop-sign.lg { --s: 28px; }
+  .your-stop-tag { font-size: 11px; top: -44px; }
+  .ls-you { font-size: 11px; }
+}
+
+/* ---------- buses still on their way to the rider's stop (route view) ---------- */
+.bus-marker.arriving .bus-circle { position: relative; animation: bus-bob 1.6s ease-in-out infinite; }
+.bus-marker.arriving .bus-circle::before,
+.bus-marker.arriving .bus-circle::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--bc);
+  animation: bus-ring 1.6s ease-out infinite; pointer-events: none;
+}
+.bus-marker.arriving .bus-circle::after { animation-delay: .8s; }
+.bus-eta { color: #0a8a53; font-weight: 800; }
+@keyframes bus-ring { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(2.1); opacity: 0; } }
+@keyframes bus-bob { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+.ls-bus.arriving { animation: chip-glow 1.6s ease-in-out infinite; }
+@keyframes chip-glow { 0%, 100% { box-shadow: 0 0 0 0 var(--bc); } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--bc) 35%, transparent); } }
+@media (prefers-reduced-motion: reduce) {
+  .bus-marker.arriving .bus-circle, .bus-marker.arriving .bus-circle::before, .bus-marker.arriving .bus-circle::after, .ls-bus.arriving { animation: none; }
+  .bus-marker.arriving .bus-circle::before { transform: scale(1.4); opacity: .5; }
+}
+
+/* back button in the header (route and trip-steps views) */
+.sheet-head .back-btn { width: 34px; height: 34px; font-size: 28px; font-weight: 400; margin-right: 2px; padding-bottom: 3px; }
+@media (max-width: 700px) {
+  .sheet-head .back-btn { width: 30px; height: 30px; font-size: 24px; }
 }

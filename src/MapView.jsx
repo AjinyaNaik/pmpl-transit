@@ -9,8 +9,8 @@ import { setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { maplibreGL } from '@maplibre/maplibre-gl-leaflet'; // vector basemap as a Leaflet layer
 import { routeColor } from './colors.js';
-import { BUS_PATH, LOCATE_PATH } from './icons.js';
-import { fmtAway } from './planner.js';
+import { BUS_PATH, LOCATE_PATH, PERSON_PATH } from './icons.js';
+import { fmtAway, fmtDist } from './planner.js';
 import { GEOCODER_CREDIT } from './geocode.js';
 
 const PUNE = [18.5204, 73.8567];
@@ -51,9 +51,12 @@ const dotIcon = (color, dim) => cached(`d${color}${dim}`, () => html(`<div class
 // size: 'sm' (other buses while a trip/route is shown), 'md' (any bus when only a few are shown),
 // 'lg' (selected route), 'xl' (the bus you'd catch)
 const MARKER_GLYPH = { sm: 15, md: 17, lg: 19, xl: 23 };
-const busMarkerIcon = (n, plate, color, size) => cached(`m${n}|${plate}|${color}|${size}`, () => html(
-  `<div class="bus-marker ${size}"><div class="bus-circle" style="background:${color}">${busSvg(MARKER_GLYPH[size])}</div>` +
-  `<div class="bus-tag"><b>${esc(n)}</b>${plate ? ` · ${esc(plate)}` : ''}</div></div>`));
+// eta (minutes, optional): the bus is on its way to the rider's stop; it pulses and shows the time.
+const etaText = m => (m < 1 ? 'now' : `${Math.round(m)} min`);
+// pulse: animate without a time on the label (the next bus to catch already has its own label).
+const busMarkerIcon = (n, plate, color, size, eta = null, pulse = eta != null) => cached(`m${n}|${plate}|${color}|${size}|${eta == null ? '' : etaText(eta)}|${pulse}`, () => html(
+  `<div class="bus-marker ${size}${pulse ? ' arriving' : ''}" style="--bc:${color}"><div class="bus-circle" style="background:${color}">${busSvg(MARKER_GLYPH[size])}</div>` +
+  `<div class="bus-tag"><b>${esc(n)}</b>${plate ? ` · ${esc(plate)}` : ''}${eta == null ? '' : ` · <span class="bus-eta">${etaText(eta)}</span>`}</div></div>`));
 const plateOf = v => v.plate || v.label || v.vid || '';
 // Bus-stop sign: square head with a bus glyph on a short pole; the pole's foot is the stop position.
 const stopIcon = (color, size = 'md') => cached(`s${color}${size}`, () => html(
@@ -61,6 +64,20 @@ const stopIcon = (color, size = 'md') => cached(`s${color}${size}`, () => html(
 const STOP_Z = 500; // above route lines, below buses
 const FOCUS_STOP = '#10b26c';
 const COMPACT_OVER = 300; // above this many buses on the map, plain dots instead of chips
+// The rider, shown as a person while exploring a route (a plain dot is enough elsewhere).
+const personIcon = () => cached('person', () => L.divIcon({
+  className: 'you-marker',
+  html: `<div class="you"><span class="you-pulse"></span><span class="you-badge"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="${PERSON_PATH}"/></svg></span><span class="you-label">You</span></div>`,
+  iconSize: [44, 60], iconAnchor: [22, 22],
+}));
+
+// The rider's stop while exploring a route: a large green stop sign with a "Your stop" tag.
+const yourStopIcon = walk => cached(`ys${walk}`, () => L.divIcon({
+  className: 'map-icon',
+  html: `<div class="your-stop"><div class="stop-sign lg" style="--c:${FOCUS_STOP}"><div class="stop-head">${busSvg(17)}</div><div class="stop-pole"></div></div><span class="your-stop-tag">Your stop · ${walk}</span></div>`,
+  iconSize: [0, 0], iconAnchor: [0, 0],
+}));
+
 const pinIcon = label => cached(`p${label}`, () => html(`<div class="pin ${label === 'A' ? 'start' : 'end'}"><span>${label}</span></div>`));
 
 const ago = s => {
@@ -169,7 +186,7 @@ function RouteLayers({ drawn }) {
   ));
 }
 
-export default function MapView({ vehicles, routes, drawn, bounds, highlight, nextBuses, tripEnds, walkPaths = {}, userLoc, nearestStopPoint, focusStops = [], onBusClick, onLocate, onMapClick }) {
+export default function MapView({ vehicles, routes, drawn, bounds, highlight, nextBuses, tripEnds, walkPaths = {}, userLoc, userAsPerson = false, yourStop = null, arriving = null, nearestStopPoint, focusStops = [], onBusClick, onLocate, onMapClick }) {
   const firstStop = drawn[0]?.stops[0];
   const lastLeg = drawn[drawn.length - 1];
   const lastStop = lastLeg?.stops[lastLeg.stops.length - 1];
@@ -204,20 +221,28 @@ export default function MapView({ vehicles, routes, drawn, bounds, highlight, ne
           <Tooltip direction="top" offset={[0, -30]}>Bus stop: {name}</Tooltip>
         </Marker>
       ))}
-      {userLoc && <CircleMarker center={userLoc} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }} />}
+      {yourStop && (
+        <Marker position={yourStop.point} icon={yourStopIcon(fmtDist(yourStop.walkM))} zIndexOffset={2400}>
+          <Tooltip direction="top" offset={[0, -40]}>Your stop: {yourStop.name}</Tooltip>
+        </Marker>
+      )}
+      {userLoc && (userAsPerson
+        ? <Marker position={userLoc} icon={personIcon()} zIndexOffset={2500} interactive={false} />
+        : <CircleMarker center={userLoc} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }} />)}
 
       {vehicles.map(v => {
         if (nextIds.has(v.id)) return null;
         const n = routes[v.routeId]?.n ?? v.routeId;
         const color = routeColor(n);
         const hl = highlight.includes(v.routeId);
+        const eta = arriving?.get(v.id);
         return (
           <Marker key={v.id} position={[v.lat, v.lon]}
-            icon={hl ? busMarkerIcon(n, plateOf(v), color, 'lg')
+            icon={hl ? busMarkerIcon(n, plateOf(v), color, 'lg', eta ?? null)
               : highlight.length > 0 ? (compact ? dotIcon(BUS_NEUTRAL, true) : busMarkerIcon(n, '', BUS_NEUTRAL, 'sm'))
               : compact ? dotIcon(BUS_NEUTRAL, false)
               : busMarkerIcon(n, plateOf(v), BUS_NEUTRAL, 'md')}
-            zIndexOffset={hl ? 1000 : 0}
+            zIndexOffset={eta != null ? 1500 : hl ? 1000 : 0}
             eventHandlers={{ click: () => v.routeId && onBusClick(v) }}>
             <Popup><BusPopup v={v} route={routes[v.routeId]} /></Popup>
           </Marker>
@@ -226,7 +251,7 @@ export default function MapView({ vehicles, routes, drawn, bounds, highlight, ne
       {nextBuses.map(({ v, li, ...n }) => {
         const num = routes[v.routeId]?.n ?? v.routeId;
         return (
-          <Marker key={`next-${v.id}`} position={[v.lat, v.lon]} icon={busMarkerIcon(num, plateOf(v), routeColor(num), 'xl')} zIndexOffset={3000}>
+          <Marker key={`next-${v.id}`} position={[v.lat, v.lon]} icon={busMarkerIcon(num, plateOf(v), routeColor(num), 'xl', null, true)} zIndexOffset={3000}>
             <Tooltip permanent direction="top" offset={[0, -24]} className="next-bus-label">
               {fmtAway(n, li === 0 ? 'your stop' : 'the change stop')}
             </Tooltip>

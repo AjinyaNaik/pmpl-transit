@@ -1,0 +1,191 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useFeed, useRoutes, useNetwork, useRouteDetails } from './data.js';
+import { buildIndex, legKey, dist, placeNearestStop, busesToPlace, approachingBuses, estimateTrip } from './planner.js';
+import { useWalks } from './walking.js';
+import { useTrips } from './useTrips.js';
+import { layoutLegs } from './layout.js';
+import MapView from './MapView.jsx';
+import SearchCard from './Search.jsx';
+import TripResults from './TripResults.jsx';
+import TripDetail from './TripDetail.jsx';
+import RouteDetail from './RouteDetail.jsx';
+import Nearby from './Nearby.jsx';
+import { BusIcon } from './ui.jsx';
+
+const NO_LEGS = [];
+const MOVE_THRESHOLD_M = 25; // ignore GPS jitter smaller than this
+
+const ago = s => {
+  const d = Math.max(0, Math.round(Date.now() / 1000 - s));
+  return d < 60 ? d + 's ago' : Math.round(d / 60) + ' min ago';
+};
+
+export default function App() {
+  const { vehicles, timestamp, error, loaded } = useFeed();
+  const routes = useRoutes();
+  const network = useNetwork();
+  const index = useMemo(() => (network ? buildIndex(network) : null), [network]);
+
+  const [from, setFrom] = useState(null);
+  const [to, setTo] = useState(null);
+  const trips = useTrips(index, vehicles, from, to);
+
+  // What the map highlights: a planned trip { kind: 'trip', legs } or a line { kind: 'route', routeId, pos }.
+  const [sel, setSel] = useState(null);
+  const [pinned, setPinned] = useState(false); // the user chose `sel` themselves; don't auto-follow
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [userLoc, setUserLoc] = useState(null);
+
+  // Use the browser's location if the user allows it; otherwise "Nearby" stays hidden.
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    const id = navigator.geolocation.watchPosition(
+      p => {
+        const ll = [p.coords.latitude, p.coords.longitude];
+        setUserLoc(prev => (prev && dist(prev, ll) < MOVE_THRESHOLD_M ? prev : ll));
+      },
+      () => {}, // denied or unavailable: keep it blank
+      { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 },
+    );
+    return () => navigator.geolocation.clearWatch(id);
+  }, []);
+
+  // A new search starts by following the recommended trip.
+  useEffect(() => { setPinned(false); setDetailOpen(false); }, [trips.candidates]);
+  const recKey = trips.recommended ? legKey(trips.recommended.legs) : null;
+  useEffect(() => {
+    if (!trips.candidates) { setSel(s => (s?.kind === 'trip' ? null : s)); return; }
+    if (!pinned) setSel(trips.recommended ? { kind: 'trip', legs: trips.recommended.legs } : null);
+  }, [recKey, pinned, trips.candidates]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const selKey = sel?.kind === 'trip' ? legKey(sel.legs) : null;
+  const currentTrip = selKey ? trips.ranked?.find(r => legKey(r.legs) === selKey) : null;
+  // Real street walking routes for the shown trip (start -> boarding stop, last stop -> destination).
+  // Once loaded they replace the straight-line estimates in the trip's walk distances, times and total.
+  const stopPt = (rid, pos) => { const s = index.stops[index.routes[rid][pos]]; return [s[1], s[2]]; };
+  const tFirst = currentTrip?.legs[0], tLast = currentTrip?.legs[currentTrip.legs.length - 1];
+  const walks = useWalks(
+    currentTrip && from?.point, currentTrip && stopPt(tFirst.routeId, tFirst.from),
+    currentTrip && stopPt(tLast.routeId, tLast.to), currentTrip && to?.point,
+  );
+  const shownTrip = useMemo(() => {
+    if (!currentTrip || (!walks.first && !walks.last)) return currentTrip;
+    const r = {
+      ...currentTrip,
+      ...(walks.first && { walkFrom: walks.first.distance, walk1Min: walks.first.durationMin, walkFromReal: true }),
+      ...(walks.last && { walkTo: walks.last.distance, walk2Min: walks.last.durationMin, walkToReal: true }),
+    };
+    return { ...r, est: estimateTrip(index, vehicles, r) };
+  }, [currentTrip, walks, index, vehicles]);
+
+  // A picked trip whose bus has gone drops off the list: go back to the recommendation.
+  useEffect(() => {
+    if (pinned && sel?.kind === 'trip' && trips.ranked && !currentTrip) { setPinned(false); setDetailOpen(false); }
+  }, [trips.ranked, pinned, currentTrip, sel]);
+
+  const legs = sel?.kind === 'trip' ? sel.legs : sel?.kind === 'route' ? [{ routeId: sel.routeId }] : NO_LEGS;
+  const key = legKey(legs);
+  const legRoutes = useMemo(() => legs.map(l => l.routeId), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const details = useRouteDetails(legRoutes);
+  const drawn = useMemo(() => layoutLegs(legs, details, routes), [key, details, routes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tripEnds = sel?.kind === 'trip' ? { from, to } : null;
+  // Memoised so the map only re-fits when what is shown changes, not on every feed refresh.
+  // With only a starting point entered, frame its stops.
+  const bounds = useMemo(() => {
+    if (drawn.length) return [...drawn.flatMap(d => d.seg), ...(tripEnds ? [from?.point, to?.point].filter(Boolean) : [])];
+    if (from && index && !sel) return [...from.stops.map(s => [index.stops[s][1], index.stops[s][2]]), ...(from.point ? [from.point] : [])];
+    return [];
+  }, [drawn, sel, from, index]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The bus you'd catch on each leg of the shown trip, labelled on the map.
+  const nextBuses = shownTrip
+    ? [shownTrip.est.bus1 && { ...shownTrip.est.bus1, li: 0 }, shownTrip.est.bus2 && { ...shownTrip.est.bus2, li: 1 }].filter(Boolean)
+    : [];
+
+  // The stop(s) whose arriving buses the map shows: the starting point once entered, otherwise the
+  // rider's nearest stop (if location is allowed).
+  const nearestStop = useMemo(() => (index && userLoc ? placeNearestStop(index, userLoc) : null), [index, userLoc]);
+  const focusPlace = from ?? nearestStop;
+  const focusLabel = from ? from.label : nearestStop ? `${nearestStop.label} (your nearest stop)` : null;
+
+  // Which buses go on the map. A search shows every match; an open route shows all its buses; otherwise
+  // only buses heading to the focus stop(s), plus those heading to the shown trip's boarding/change stops.
+  // With neither a location nor a starting point there is nothing to filter by, so every bus is shown.
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (q) {
+      return vehicles.filter(v => {
+        const r = routes[v.routeId];
+        return `${v.routeId} ${r ? r.n + ' ' + r.name : ''} ${v.label} ${v.plate} ${v.vid} ${v.id}`.toLowerCase().includes(q);
+      });
+    }
+    if (sel?.kind === 'route') return vehicles.filter(v => v.routeId === sel.routeId);
+    if (!index || (!focusPlace && sel?.kind !== 'trip')) return vehicles;
+    const ids = new Set(focusPlace ? busesToPlace(index, vehicles, focusPlace).keys() : []);
+    if (sel?.kind === 'trip') sel.legs.forEach(l => approachingBuses(index, vehicles, l).forEach(b => ids.add(b.v.id)));
+    return vehicles.filter(v => ids.has(v.id));
+  }, [vehicles, routes, query, sel, index, focusPlace]);
+  const filtering = !query.trim() && sel?.kind !== 'route' && !!focusPlace;
+  const focusStops = filtering && sel?.kind !== 'trip' && index
+    ? focusPlace.stops.map(s => index.stops[s]) // [name, lat, lon]
+    : [];
+
+  const showRoute = (routeId, pos) => { setPinned(true); setDetailOpen(false); setSel({ kind: 'route', routeId, pos }); };
+  const closeRoute = () => { setSel(null); setPinned(false); };
+
+  const newest = timestamp || Math.max(0, ...vehicles.map(v => v.ts));
+  const status = error ? <span className="err">Live feed unavailable: {error}</span>
+    : !loaded ? 'Connecting to live feed…'
+    : filtering
+      ? <><span className="live-dot" /><span>{shown.length} bus{shown.length === 1 ? '' : 'es'} heading to <b>{focusLabel}</b>{newest ? ` · ${ago(newest)}` : ''}</span></>
+      : <><span className="live-dot" />{vehicles.length.toLocaleString()} buses live{newest ? ` · ${ago(newest)}` : ''}</>;
+
+  let body;
+  if (sel?.kind === 'route') {
+    body = <RouteDetail routeId={sel.routeId} focusPos={sel.pos} index={index} routes={routes} vehicles={vehicles} onBack={closeRoute} />;
+  } else if (detailOpen && shownTrip) {
+    body = <TripDetail trip={shownTrip} from={from} to={to} index={index} routes={routes} onBack={() => setDetailOpen(false)} />;
+  } else {
+    body = (
+      <>
+        <SearchCard index={index} from={from} to={to} setFrom={setFrom} setTo={setTo} userLoc={userLoc} />
+        {from && to ? (
+          <TripResults trips={trips} routes={routes} selectedKey={selKey} selectedTrip={shownTrip}
+            onPick={r => { setPinned(true); setSel({ kind: 'trip', legs: r.legs }); setDetailOpen(true); }} />
+        ) : (
+          <>
+            {userLoc && (
+              <Nearby index={index} routes={routes} vehicles={vehicles} center={userLoc}
+                onPick={row => showRoute(row.routeId, row.pos)} />
+            )}
+            <section className="find-bus">
+              <h3 className="section-title">Find a bus</h3>
+              <input className="text-input" value={query} onChange={e => setQuery(e.target.value)}
+                placeholder="Route no., place or number plate" />
+              {query && <div className="muted small">{shown.length} of {vehicles.length} buses match</div>}
+            </section>
+          </>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <MapView
+        vehicles={shown} routes={routes} drawn={drawn} bounds={bounds} highlight={legRoutes}
+        nextBuses={nextBuses} tripEnds={tripEnds} walkPaths={{ first: walks.first?.path, last: walks.last?.path }} userLoc={userLoc} nearestStopPoint={nearestStop?.stopPoint} focusStops={focusStops}
+        onBusClick={v => showRoute(v.routeId)} onLocate={setUserLoc}
+      />
+      <aside id="sheet">
+        <div className="sheet-grip" aria-hidden="true" />
+        <header className="sheet-head">
+          <div className="brand"><span className="brand-mark"><BusIcon size={16} /></span> PMPML Transit</div>
+          <div className="status">{status}</div>
+        </header>
+        <div className="sheet-body">{body}</div>
+      </aside>
+    </>
+  );
+}

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PMPML Live Bus Map – Pune</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+  #map { position: absolute; inset: 0; }
+  #panel {
+    position: absolute; top: 10px; right: 10px; z-index: 1000;
+    background: #fff; padding: 10px 12px; border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25); font-size: 13px; min-width: 220px;
+  }
+  #panel h1 { font-size: 15px; margin: 0 0 6px; }
+  #panel input { width: 100%; box-sizing: border-box; padding: 5px; margin-top: 6px; }
+  #status { color: #555; }
+  .err { color: #b00020 !important; }
+  .bus-icon {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #d84315; border: 2px solid #fff; box-shadow: 0 0 3px rgba(0,0,0,.6);
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <h1>PMPML live buses</h1>
+  <div id="status">Loading…</div>
+  <input id="filter" placeholder="Filter by route or bus no. (e.g. MH12)">
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// Community GTFS-Realtime feed (BLRTransit). Unofficial; positions come from bus GPS units.
+const FEED_URL = 'https://rt-bucket.blrtransit.com/rt/feed/rt.pb';
+const REFRESH_MS = 15000; // feed is cached for 15 s
+
+// ---- Minimal protobuf reader for the GTFS-Realtime fields we need ----
+function Reader(buf) { this.b = buf; this.p = 0; this.dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength); }
+Reader.prototype.varint = function () {
+  let r = 0, mul = 1, byte;
+  do { byte = this.b[this.p++]; r += (byte & 0x7f) * mul; mul *= 128; } while (byte & 0x80);
+  return r;
+};
+Reader.prototype.bytes = function () { const n = this.varint(); const s = this.b.subarray(this.p, this.p + n); this.p += n; return s; };
+Reader.prototype.float = function () { const v = this.dv.getFloat32(this.p, true); this.p += 4; return v; };
+Reader.prototype.skip = function (wt) {
+  if (wt === 0) this.varint(); else if (wt === 1) this.p += 8;
+  else if (wt === 2) { const n = this.varint(); this.p += n; } // read length first: `p += varint()` would use the stale p
+  else if (wt === 5) this.p += 4;
+  else throw new Error('Unsupported wire type ' + wt);
+};
+const utf8 = new TextDecoder();
+// Walks a message, calling handlers[fieldNo](reader, wireType) for known fields.
+function walk(buf, handlers) {
+  const r = new Reader(buf);
+  while (r.p < r.b.length) {
+    const tag = r.varint(), f = Math.floor(tag / 8), wt = tag & 7;
+    // Only use a handler when the wire type is what GTFS-RT defines for it (0 varint, 2 bytes, 5 float).
+    const h = handlers[f];
+    if (h && wt === h.wt) h(r); else r.skip(wt);
+  }
+}
+// Handler builders, tagged with the wire type they expect.
+const tagged = (wt, fn) => Object.assign(fn, { wt });
+const msg   = handlers => tagged(2, r => walk(r.bytes(), handlers));   // embedded message
+const text  = set => tagged(2, r => set(utf8.decode(r.bytes())));      // string
+const uint  = set => tagged(0, r => set(r.varint()));                  // uint32/uint64
+const float = set => tagged(5, r => set(r.float()));                   // float
+
+function decodeFeed(buf) {
+  const feed = { timestamp: 0, vehicles: [] };
+  walk(buf, {
+    1: msg({ 3: uint(x => feed.timestamp = x) }),                         // header.timestamp
+    2: tagged(2, r => {                                                   // entity
+      const v = { id: '', routeId: '', tripId: '', label: '', plate: '', lat: null, lon: null, bearing: null, speed: null, ts: 0 };
+      walk(r.bytes(), {
+        1: text(x => v.id = x),
+        4: msg({                                                          // VehiclePosition
+          1: msg({ 1: text(x => v.tripId = x), 5: text(x => v.routeId = x) }),
+          2: msg({ 1: float(x => v.lat = x), 2: float(x => v.lon = x),
+                   3: float(x => v.bearing = x), 5: float(x => v.speed = x) }),
+          5: uint(x => v.ts = x),
+          8: msg({ 1: text(x => v.vid = x), 2: text(x => v.label = x), 3: text(x => v.plate = x) }),
+        }),
+      });
+      if (v.lat != null && v.lon != null) feed.vehicles.push(v);
+    }),
+  });
+  return feed;
+}
+
+// ---- Map ----
+const map = L.map('map').setView([18.5204, 73.8567], 12);
+// Esri World Street Map: keyless and works from file://.
+// (OSM's tile servers reject file:// pages; CARTO now needs an API key.)
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 19,
+  attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, OpenStreetMap contributors, and the GIS user community | Bus data: BLRTransit community feed (unofficial)'
+}).addTo(map);
+const busIcon = L.divIcon({ className: '', html: '<div class="bus-icon"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
+const markers = new Map();
+const statusEl = document.getElementById('status');
+const filterEl = document.getElementById('filter');
+let lastVehicles = [];
+
+const ago = s => { const d = Math.max(0, Math.round(Date.now() / 1000 - s)); return d < 60 ? d + 's ago' : Math.round(d / 60) + ' min ago'; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function popup(v) {
+  return `<b>${esc(v.label || v.plate || v.vid || v.id)}</b><br>` +
+    (v.routeId ? `Route: ${esc(v.routeId)}<br>` : '') +
+    (v.speed != null ? `Speed: ${(v.speed * 3.6).toFixed(0)} km/h<br>` : '') +
+    (v.ts ? `Updated: ${ago(v.ts)}` : '');
+}
+
+function render() {
+  const q = filterEl.value.trim().toLowerCase();
+  const seen = new Set();
+  let shown = 0;
+  for (const v of lastVehicles) {
+    const hay = `${v.routeId} ${v.label} ${v.plate} ${v.vid} ${v.id}`.toLowerCase();
+    if (q && !hay.includes(q)) continue;
+    seen.add(v.id); shown++;
+    let m = markers.get(v.id);
+    if (m) { m.setLatLng([v.lat, v.lon]); m.setPopupContent(popup(v)); }
+    else { m = L.marker([v.lat, v.lon], { icon: busIcon }).bindPopup(popup(v)).addTo(map); markers.set(v.id, m); }
+  }
+  for (const [id, m] of markers) if (!seen.has(id)) { map.removeLayer(m); markers.delete(id); }
+  return shown;
+}
+
+async function refresh() {
+  try {
+    const res = await fetch(FEED_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const feed = decodeFeed(new Uint8Array(await res.arrayBuffer()));
+    lastVehicles = feed.vehicles;
+    const shown = render();
+    const newest = feed.timestamp || Math.max(0, ...feed.vehicles.map(v => v.ts));
+    statusEl.className = '';
+    statusEl.textContent = `${shown} of ${feed.vehicles.length} buses` + (newest ? ` · latest update ${ago(newest)}` : '');
+  } catch (e) {
+    statusEl.className = 'err';
+    statusEl.textContent = 'Could not load feed: ' + e.message;
+  }
+}
+
+filterEl.addEventListener('input', () => {
+  const shown = render();
+  statusEl.textContent = statusEl.textContent.replace(/^\d+ of/, shown + ' of');
+});
+refresh();
+setInterval(refresh, REFRESH_MS);
+</script>
+</body>
+</html>

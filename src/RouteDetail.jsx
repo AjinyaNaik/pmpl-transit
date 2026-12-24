@@ -1,0 +1,56 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { nearestStopPos, headsign } from './planner.js';
+import { routeColor } from './colors.js';
+import { RouteBadge, BusIcon, BackButton } from './ui.jsx';
+
+// Line view: every stop of a route with live buses shown at their nearest stop.
+export default function RouteDetail({ routeId, focusPos, index, routes, vehicles, onBack }) {
+  const r = routes[routeId];
+  const n = r?.n ?? routeId;
+  const list = index?.routes[routeId] ?? [];
+  const busesAt = useMemo(() => {
+    const m = new Map();
+    if (!index) return m;
+    for (const v of vehicles) {
+      if (v.routeId !== routeId) continue;
+      const pos = nearestStopPos(index, routeId, v);
+      if (pos < 0) continue;
+      if (!m.has(pos)) m.set(pos, []);
+      m.get(pos).push(v);
+    }
+    return m;
+  }, [index, vehicles, routeId]);
+  const live = [...busesAt.values()].reduce((a, b) => a + b.length, 0);
+
+  const focusRef = useRef(null);
+  useEffect(() => { focusRef.current?.scrollIntoView({ block: 'center' }); }, [routeId, focusPos, index]);
+
+  return (
+    <div className="detail">
+      <div className="detail-head">
+        <BackButton onClick={onBack} />
+        <RouteBadge n={n} size="lg" />
+        <div>
+          <div className="detail-title small">towards {headsign(r?.name)}</div>
+          <div className="muted">{list.length} stops · {live} bus{live === 1 ? '' : 'es'} live</div>
+        </div>
+      </div>
+      {!index ? <div className="empty">Loading…</div> : (
+        <ol className="line-stops" style={{ '--c': routeColor(n) }}>
+          {list.map((s, pos) => (
+            <li key={pos} ref={pos === focusPos ? focusRef : null}
+                className={`${pos === focusPos ? 'focus' : ''} ${pos === 0 ? 'first' : ''} ${pos === list.length - 1 ? 'last' : ''}`}>
+              <span className="ls-dot" />
+              <span className="ls-name">{index.stops[s][0]}</span>
+              {busesAt.get(pos)?.map(v => (
+                <span key={v.id} className="ls-bus" style={{ background: routeColor(n) }}>
+                  <BusIcon size={11} /> {v.plate || v.label || v.id}
+                </span>
+              ))}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}

@@ -285,6 +285,9 @@ export const headsign = name => (name || '').split(' to ').slice(1).join(' to ')
 
 export const WALK_M_PER_MIN = 80; // ~5 km/h
 const UNKNOWN_WAIT_MIN = 10;      // assumed wait when no live bus can be matched yet
+// Bus ETAs are rough, so a bus due up to this much before you'd reach the stop still counts as catchable
+// (shown as "Hurry!"). Anything earlier is one you'd miss.
+const CATCH_GRACE_MIN = 1;
 
 // Door-to-door estimate for an itinerary using live buses and scheduled run times (minutes from now):
 // walk to the stop, catch the first approaching bus you can reach in time, ride, change, ride, walk.
@@ -293,7 +296,9 @@ export function estimateTrip(index, vehicles, r, now = Date.now()) {
   // Real routed walking times win when known (walk1Min / walk2Min), else estimated from distance.
   const walk1 = r.walk1Min ?? r.walkFrom / WALK_M_PER_MIN, walk2 = r.walk2Min ?? r.walkTo / WALK_M_PER_MIN;
   const buses1 = approachingBuses(index, vehicles, l1);
-  const bus1 = buses1.find(b => b.etaMin >= walk1) ?? buses1[0] ?? null;
+  // Only a bus you can reach in time counts; one that arrives before you get there is missed.
+  const bus1 = buses1.find(b => b.etaMin >= walk1 - CATCH_GRACE_MIN) ?? null;
+  const missed1 = !bus1 && buses1.length > 0;
   const b1 = bus1 ? bus1.etaMin : walk1 + UNKNOWN_WAIT_MIN;
   const t1 = routeTimes(index, l1.routeId);
   const ride1 = t1[l1.to] - t1[l1.from];
@@ -308,9 +313,9 @@ export function estimateTrip(index, vehicles, r, now = Date.now()) {
   }
   const total = end + walk2;
   return {
-    now, walk1, walk2, bus1, b1, ride1, bus2, b2, ride2, total,
+    now, walk1, walk2, bus1, missed1, b1, ride1, bus2, b2, ride2, total,
     hurry: !!bus1 && bus1.etaMin < walk1,
-    leaveIn: Math.max(0, b1 - walk1),
+    leaveIn: bus1 ? Math.max(0, b1 - walk1) : null,
     arrive: now + total * 60000,
   };
 }

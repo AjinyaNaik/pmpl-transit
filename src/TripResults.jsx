@@ -26,7 +26,8 @@ function TripCard({ r, routes, recommended, selected, onPick }) {
       <div className="trip-next">
         <Minutes min={est.b1} />
         <div className={`leave ${est.hurry ? 'hurry' : ''}`}>
-          {est.hurry ? 'Hurry!' : est.leaveIn < 1 ? 'Leave now' : `Leave in ${Math.round(est.leaveIn)} min`}
+          {!est.bus1 ? (est.missed1 ? 'Next bus too soon to catch' : 'Next bus not tracked yet')
+            : est.hurry ? 'Hurry!' : est.leaveIn < 1 ? 'Leave now' : `Leave in ${Math.round(est.leaveIn)} min`}
         </div>
       </div>
     </button>

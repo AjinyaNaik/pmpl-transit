@@ -3,7 +3,7 @@ import { fmtMin, fmtDist, fmtAway, clock, headsign } from './planner.js';
 import { routeColor } from './colors.js';
 import { RouteBadge, WalkIcon, LiveIcon, BackButton } from './ui.jsx';
 
-function Leg({ leg, li, bus, boardAt, rideMin, index, routes }) {
+function Leg({ leg, li, bus, missed, boardAt, rideMin, index, routes }) {
   const [open, setOpen] = useState(false);
   const r = routes[leg.routeId];
   const n = r?.n ?? leg.routeId;
@@ -22,7 +22,9 @@ function Leg({ leg, li, bus, boardAt, rideMin, index, routes }) {
         {bus ? (
           <div className="tl-live"><LiveIcon /> {bus.v.plate || bus.v.label || bus.v.id} · {fmtAway(bus, li ? 'the change stop' : 'your stop')}</div>
         ) : (
-          <div className="muted small">No live bus matched yet; time is estimated</div>
+          <div className="muted small">{missed
+            ? "The next bus gets there before you can walk to the stop; time assumes the one after it"
+            : 'No live bus you can catch yet; time assumes a short wait'}</div>
         )}
         <button type="button" className="link-btn" onClick={() => setOpen(o => !o)}>
           {open ? '▾' : '▸'} Ride {leg.to - leg.from} stop{leg.to - leg.from === 1 ? '' : 's'} · {fmtMin(rideMin)}
@@ -56,7 +58,7 @@ export default function TripDetail({ trip, from, to, index, routes, onBack }) {
           <li className="tl-walk"><WalkIcon /> Walk {trip.walkFromReal ? '' : '~'}{fmtDist(trip.walkFrom)} · {fmtMin(Math.max(1, est.walk1))}
             {!trip.walkFromReal && <span className="muted small"> (estimate)</span>}</li>
         )}
-        <Leg leg={legs[0]} li={0} bus={est.bus1} boardAt={at(est.b1)} rideMin={est.ride1} index={index} routes={routes} />
+        <Leg leg={legs[0]} li={0} bus={est.bus1} missed={est.missed1} boardAt={at(est.b1)} rideMin={est.ride1} index={index} routes={routes} />
         {legs[1] && (
           <Leg leg={legs[1]} li={1} bus={est.bus2} boardAt={at(est.b2)} rideMin={est.ride2} index={index} routes={routes} />
         )}

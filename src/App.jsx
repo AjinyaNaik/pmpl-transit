@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFeed, useRoutes, useNetwork, useRouteDetails } from './data.js';
 import { buildIndex, legKey, dist, placeNearestStop, busesToPlace, approachingBuses, estimateTrip } from './planner.js';
 import { useWalks } from './walking.js';
@@ -15,10 +15,35 @@ import { BusIcon } from './ui.jsx';
 const NO_LEGS = [];
 const MOVE_THRESHOLD_M = 25; // ignore GPS jitter smaller than this
 
+const PHONE_QUERY = '(max-width: 700px)'; // keep in sync with the phone @media block in index.css
+
+function useIsPhone() {
+  const [phone, setPhone] = useState(() => window.matchMedia(PHONE_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(PHONE_QUERY);
+    const on = () => setPhone(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return phone;
+}
+
 const ago = s => {
   const d = Math.max(0, Math.round(Date.now() / 1000 - s));
   return d < 60 ? d + 's ago' : Math.round(d / 60) + ' min ago';
 };
+
+// Phone top bar; publishes its height as --topbar-h so map controls and framing sit below it.
+function Topbar({ children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const root = document.documentElement.style;
+    const ro = new ResizeObserver(([e]) => root.setProperty('--topbar-h', `${Math.round(e.target.offsetHeight)}px`));
+    ro.observe(ref.current);
+    return () => { ro.disconnect(); root.setProperty('--topbar-h', '0px'); };
+  }, []);
+  return <div id="topbar" ref={ref}>{children}</div>;
+}
 
 export default function App() {
   const { vehicles, timestamp, error, loaded } = useFeed();
@@ -36,6 +61,10 @@ export default function App() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [userLoc, setUserLoc] = useState(null);
+  // Phones: the bottom sheet starts collapsed (header + search) and expands when there is something
+  // to read. Desktop ignores this (CSS only applies it on narrow screens).
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const isPhone = useIsPhone();
 
   // Use the browser's location if the user allows it; otherwise "Nearby" stays hidden.
   useEffect(() => {
@@ -131,7 +160,9 @@ export default function App() {
     ? focusPlace.stops.map(s => index.stops[s]) // [name, lat, lon]
     : [];
 
-  const showRoute = (routeId, pos) => { setPinned(true); setDetailOpen(false); setSel({ kind: 'route', routeId, pos }); };
+  const showRoute = (routeId, pos) => { setPinned(true); setDetailOpen(false); setSel({ kind: 'route', routeId, pos }); setSheetOpen(true); };
+  // Expand the sheet when trip results arrive.
+  useEffect(() => { if (from && to) setSheetOpen(true); }, [from, to]);
   const closeRoute = () => { setSel(null); setPinned(false); };
 
   const newest = timestamp || Math.max(0, ...vehicles.map(v => v.ts));
@@ -142,6 +173,11 @@ export default function App() {
       : <><span className="live-dot" />{vehicles.length.toLocaleString()} buses live{newest ? ` · ${ago(newest)}` : ''}</>;
 
   let body;
+  const searchCard = <SearchCard index={index} from={from} to={to} setFrom={setFrom} setTo={setTo} userLoc={userLoc} />;
+  // Phones: start/destination float at the top; the sheet below holds nearby buses, results and details.
+  // The top bar hides while a trip's steps or a route are open, to give the map room.
+  const showTopbar = isPhone && sel?.kind !== 'route' && !(detailOpen && shownTrip);
+
   if (sel?.kind === 'route') {
     body = <RouteDetail routeId={sel.routeId} focusPos={sel.pos} index={index} routes={routes} vehicles={vehicles} onBack={closeRoute} />;
   } else if (detailOpen && shownTrip) {
@@ -149,7 +185,7 @@ export default function App() {
   } else {
     body = (
       <>
-        <SearchCard index={index} from={from} to={to} setFrom={setFrom} setTo={setTo} userLoc={userLoc} />
+        {!isPhone && searchCard}
         {from && to ? (
           <TripResults trips={trips} routes={routes} selectedKey={selKey} selectedTrip={shownTrip}
             onPick={r => { setPinned(true); setSel({ kind: 'trip', legs: r.legs }); setDetailOpen(true); }} />
@@ -171,19 +207,25 @@ export default function App() {
     );
   }
 
+  const header = (
+    <header className="sheet-head">
+      <div className="brand"><span className="brand-mark"><BusIcon size={16} /></span> PMPML Transit</div>
+      <div className="status">{status}</div>
+    </header>
+  );
+
   return (
     <>
       <MapView
         vehicles={shown} routes={routes} drawn={drawn} bounds={bounds} highlight={legRoutes}
         nextBuses={nextBuses} tripEnds={tripEnds} walkPaths={{ first: walks.first?.path, last: walks.last?.path }} userLoc={userLoc} nearestStopPoint={nearestStop?.stopPoint} focusStops={focusStops}
-        onBusClick={v => showRoute(v.routeId)} onLocate={setUserLoc}
+        onBusClick={v => showRoute(v.routeId)} onLocate={setUserLoc} onMapClick={() => setSheetOpen(false)}
       />
-      <aside id="sheet">
-        <div className="sheet-grip" aria-hidden="true" />
-        <header className="sheet-head">
-          <div className="brand"><span className="brand-mark"><BusIcon size={16} /></span> PMPML Transit</div>
-          <div className="status">{status}</div>
-        </header>
+      {showTopbar && <Topbar>{header}{searchCard}</Topbar>}
+      <aside id="sheet" className={sheetOpen ? 'open' : 'peek'} onFocusCapture={() => setSheetOpen(true)}>
+        <button type="button" className="sheet-grip" onClick={() => setSheetOpen(o => !o)}
+          aria-label={sheetOpen ? 'Collapse panel' : 'Expand panel'} aria-expanded={sheetOpen} />
+        {!showTopbar && header}
         <div className="sheet-body">{body}</div>
       </aside>
     </>

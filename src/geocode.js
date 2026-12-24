@@ -1,7 +1,14 @@
-// Address search. Primary: Photon (komoot), a free OpenStreetMap geocoder built for search-as-you-type.
-// Its public server sometimes refuses connections or rate-limits (the browser reports "Failed to fetch"),
-// so on failure we fall back to OpenStreetMap's Nominatim, kept to one request a second per its usage policy.
-// What the user types is sent to these services. Override with VITE_GEOCODER_URL if you self-host Photon.
+// Address search.
+// 1. Ola Maps (when VITE_OLA_MAPS_KEY is set): India-specific data that knows societies, shops and
+//    most addresses. Search-as-you-type, plus its full-address lookup when the text looks like an address.
+// 2. Photon (komoot), a free OpenStreetMap geocoder. Its public server sometimes refuses connections.
+// 3. OpenStreetMap's Nominatim, kept to one request a second per its usage policy.
+// What the user types is sent to these services. Override Photon with VITE_GEOCODER_URL if you self-host it.
+// Note: VITE_ variables are built into the page, so the Ola key is visible to visitors; restrict it in
+// the Ola dashboard if possible.
+const OLA_KEY = import.meta.env.VITE_OLA_MAPS_KEY;
+const OLA_URL = 'https://api.olamaps.io/places/v1';
+export const GEOCODER_CREDIT = OLA_KEY ? 'Search: Ola Maps' : 'Search: Photon &amp; Nominatim';
 const PHOTON_URL = import.meta.env.VITE_GEOCODER_URL || 'https://photon.komoot.io/api/';
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 const PHOTON_COOLDOWN_MS = 30 * 60 * 1000;  // after a failure, skip Photon for a while (kept across reloads)
@@ -13,6 +20,53 @@ let photonDownUntil = readDown();
 let nominatimNext = 0;
 
 const uniq = parts => parts.filter((p, i) => p && parts.indexOf(p) === i);
+
+// --- Ola Maps ---
+const inBox = (bbox, [lat, lon]) => !bbox || (lon >= bbox[0] - 0.05 && lon <= bbox[2] + 0.05 && lat >= bbox[1] - 0.05 && lat <= bbox[3] + 0.05);
+// "Gajanan Colony, Utkarsh Nagar, Hadapsar, Pune, Maharashtra, 411013, India" -> "Gajanan Colony, Utkarsh Nagar, Hadapsar"
+const shortAddr = (text, label) => uniq((text || '').split(',').map(x => x.trim())
+  .filter(x => x && x !== label && !/^(india|maharashtra|pune|pune city)$/i.test(x) && !/^\d{6}$/.test(x))).slice(0, 3).join(', ');
+const looksLikeAddress = q => /\d/.test(q) || q.trim().split(/\s+/).length >= 5;
+
+async function olaGet(path, params, signal) {
+  params.set('api_key', OLA_KEY);
+  const res = await fetch(`${OLA_URL}/${path}?${params}`, { signal });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+async function olaAutocomplete(query, bbox, signal) {
+  const params = new URLSearchParams({ input: query });
+  if (bbox) { params.set('location', `${(bbox[1] + bbox[3]) / 2},${(bbox[0] + bbox[2]) / 2}`); params.set('radius', '60000'); }
+  const data = await olaGet('autocomplete', params, signal);
+  return (data.predictions || []).map(p => {
+    const label = p.structured_formatting?.main_text || p.description.split(',')[0];
+    const { lat, lng } = p.geometry.location;
+    return { label, detail: shortAddr(p.structured_formatting?.secondary_text, label), point: [lat, lng] };
+  });
+}
+
+async function olaGeocode(query, signal) {
+  const data = await olaGet('geocode', new URLSearchParams({ address: query }), signal);
+  return (data.geocodingResults || []).map(r => {
+    const label = r.name || r.formatted_address.split(',')[0];
+    const { lat, lng } = r.geometry.location;
+    return { label, detail: shortAddr(r.formatted_address, label), point: [lat, lng] };
+  });
+}
+
+async function ola(query, bbox, signal) {
+  const [full, auto] = await Promise.all([
+    looksLikeAddress(query) ? olaGeocode(query, signal) : [],
+    olaAutocomplete(query, bbox, signal),
+  ]);
+  const seen = new Set();
+  return [...full, ...auto].filter(r => {
+    const k = `${r.label}|${r.point.map(n => n.toFixed(4))}`;
+    if (seen.has(k) || !inBox(bbox, r.point)) return false;
+    seen.add(k); return true;
+  }).slice(0, 6);
+}
 
 const sleep = (ms, signal) => new Promise((resolve, reject) => {
   const t = setTimeout(resolve, ms);
@@ -88,7 +142,7 @@ export function relaxedQueries(query) {
 
 // bbox: [minLon, minLat, maxLon, maxLat]. Returns [{ label, detail, point: [lat, lon], approx? }].
 export async function geocode(query, bbox, signal) {
-  const tries = relaxedQueries(query);
+  const tries = relaxedQueries(query).slice(0, OLA_KEY ? 3 : MAX_TRIES);
   for (const [n, q] of tries.entries()) {
     const found = await geocodeOnce(q, bbox, signal);
     if (found.length) return n === 0 ? found : found.map(r => ({ ...r, approx: q }));
@@ -97,6 +151,13 @@ export async function geocode(query, bbox, signal) {
 }
 
 async function geocodeOnce(query, bbox, signal) {
+  if (OLA_KEY) {
+    try {
+      return await ola(query, bbox, signal);
+    } catch (e) {
+      if (e.name === 'AbortError') throw e;   // otherwise fall through to the free services
+    }
+  }
   if (Date.now() >= photonDownUntil) {
     try {
       return await photon(query, bbox, signal);

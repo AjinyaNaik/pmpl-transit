@@ -11,6 +11,7 @@ import TripDetail from './TripDetail.jsx';
 import RouteDetail from './RouteDetail.jsx';
 import Nearby from './Nearby.jsx';
 import { BusIcon } from './ui.jsx';
+import Welcome, { welcomeSeen } from './Welcome.jsx';
 
 const NO_LEGS = [];
 const MOVE_THRESHOLD_M = 25; // ignore GPS jitter smaller than this
@@ -61,6 +62,7 @@ export default function App() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [userLoc, setUserLoc] = useState(null);
+  const [showWelcome, setShowWelcome] = useState(() => !welcomeSeen());
   // Phones: the bottom sheet starts collapsed (header + search) and expands when there is something
   // to read. Desktop ignores this (CSS only applies it on narrow screens).
   const isPhone = useIsPhone();
@@ -218,7 +220,9 @@ export default function App() {
 
   const header = (
     <header className="sheet-head">
-      <div className="brand"><span className="brand-mark"><BusIcon size={16} /></span> PMPML Transit</div>
+      <div className="brand"><span className="brand-mark"><BusIcon size={16} /></span> PMPML Transit
+        <button type="button" className="about-btn" onClick={() => setShowWelcome(true)} aria-label="About this app">i</button>
+      </div>
       <div className="status">{status}</div>
     </header>
   );
@@ -235,6 +239,7 @@ export default function App() {
         {!showTopbar && header}
         <div className="sheet-body">{body}</div>
       </aside>
+      {showWelcome && <Welcome onClose={() => setShowWelcome(false)} />}
     </>
   );
 }

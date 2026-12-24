@@ -11,13 +11,14 @@ import { maplibreGL } from '@maplibre/maplibre-gl-leaflet'; // vector basemap as
 import { routeColor } from './colors.js';
 import { BUS_PATH, LOCATE_PATH } from './icons.js';
 import { fmtAway } from './planner.js';
+import { GEOCODER_CREDIT } from './geocode.js';
 
 const PUNE = [18.5204, 73.8567];
 
 // Basemap: OpenFreeMap vector tiles (OpenStreetMap data; free, no key). "positron" is a light, quiet
 // style that lets routes and buses stand out. Falls back to Esri raster tiles if WebGL is unavailable.
 const BASEMAP_STYLE = import.meta.env.VITE_MAP_STYLE || 'https://tiles.openfreemap.org/styles/positron';
-const DATA_CREDITS = 'Bus data: BLRTransit &amp; croyla/pmpml-gtfs (unofficial) | Search: Photon &amp; Nominatim | Walking: FOSSGIS OSRM';
+const DATA_CREDITS = `Bus data: BLRTransit &amp; croyla/pmpml-gtfs (unofficial) | ${GEOCODER_CREDIT} | Walking: FOSSGIS OSRM`;
 const BASEMAP_CREDITS = '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
 setWorkerUrl(maplibreWorkerUrl);
 const hasWebGL = (() => {

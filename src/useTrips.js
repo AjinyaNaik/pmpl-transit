@@ -8,7 +8,7 @@ const CLOSER_BY_M = 300;   // the change trip's first stop must be at least this
 
 function recommend(ranked) {
   if (!ranked?.length) return null;
-  const direct = ranked.find(r => !r.transfers); // already ordered by nearest live bus
+  const direct = ranked.find(r => !r.transfers); // already ordered by arrival time
   if (!direct) return ranked[0];
   if (direct.walkFrom <= FAR_WALK_M) return direct;
   return ranked.find(r => r.transfers && r.walkFrom <= direct.walkFrom - CLOSER_BY_M) ?? direct;
@@ -21,19 +21,21 @@ export function useTrips(index, vehicles, from, to) {
   // isn't lost just because shorter options without buses ranked above it.
   const candidates = useMemo(() => (index && from && to
     ? planTrips(index, from, to, { maxDirect: 40, maxTransfer: 80, diversify: false }) : null), [index, from, to]);
-  // The trip whose next bus is the fewest stops from the boarding stop comes first; ties go to the
-  // shorter trip. Trips without a live bus on the way are left out (for a change, both buses must be
-  // on the way). Re-ranks on every feed refresh.
-  const ranked = useMemo(() => candidates && candidates
-    .map(r => ({
-      ...r,
-      next: approachingBuses(index, vehicles, r.legs[0])[0] ?? null,
-      next2: r.legs[1] ? approachingBuses(index, vehicles, r.legs[1])[0] ?? null : null,
-    }))
-    .filter(r => r.next && (!r.legs[1] || r.next2))
-    .sort((a, b) => a.next.stopsAway - b.next.stopsAway || a.cost - b.cost)
-    .map(r => ({ ...r, est: estimateTrip(index, vehicles, r) })),
-  [candidates, vehicles, index]);
+  // Ranked by estimated arrival time at the destination, which accounts for the walk to the stop: a bus
+  // that arrives before you can walk there doesn't count. Trips need a live bus you can catch for the
+  // first ride (and, for a change, a live bus on the second route). If no trip has a catchable bus,
+  // the ones with any live bus are shown instead, timed with an assumed wait for the next bus.
+  // Re-ranks on every feed refresh.
+  const ranked = useMemo(() => {
+    if (!candidates) return null;
+    const live = candidates
+      .filter(r => approachingBuses(index, vehicles, r.legs[0]).length
+        && (!r.legs[1] || approachingBuses(index, vehicles, r.legs[1]).length))
+      .map(r => ({ ...r, est: estimateTrip(index, vehicles, r) }));
+    const catchable = live.filter(r => r.est.bus1);
+    return (catchable.length ? catchable : live)
+      .sort((a, b) => a.est.total - b.est.total || a.cost - b.cost);
+  }, [candidates, vehicles, index]);
 
   return {
     candidates,

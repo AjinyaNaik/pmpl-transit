@@ -92,7 +92,8 @@ button { font: inherit; color: inherit; }
 
 @media (max-width: 700px) {
   #sheet { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 52vh; border-radius: 18px 18px 0 0; }
-  .sheet-grip { display: block; width: 40px; height: 5px; border-radius: 3px; background: #c9ced1; margin: 8px auto 0; }
+  .sheet-grip { display: block; width: 100%; height: 20px; padding: 0; border: none; background: none; cursor: pointer; flex: none; }
+  .sheet-grip::before { content: ''; display: block; width: 40px; height: 5px; border-radius: 3px; background: #c9ced1; margin: 8px auto 0; }
   .sheet-head { padding-top: 8px; }
 }
 
@@ -233,7 +234,7 @@ button { font: inherit; color: inherit; }
 .leaflet-popup-content-wrapper { border-radius: 12px; }
 
 /* ---------- dark theme for the side panel / bottom sheet (the map keeps its light look) ---------- */
-#sheet {
+#sheet, #topbar {
   --ink: #e8eaed;
   --muted: #9aa5ad;
   --line: #262e34;
@@ -250,54 +251,54 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 4px 28px rgba(0,0,0,.5);
   color-scheme: dark;
 }
-#sheet .sheet-head { background: var(--card); border-bottom-color: var(--line); }
-#sheet .sheet-grip { background: #3a454c; }
-#sheet .err { color: var(--danger); }
-#sheet .empty,
-#sheet .search-card,
-#sheet .line-row,
-#sheet .trip-card,
-#sheet .timeline,
-#sheet .line-stops { background: var(--card); box-shadow: none; }
-#sheet .line-row:hover,
-#sheet .trip-card:hover { background: #1d2428; box-shadow: none; }
-#sheet .trip-card.selected { border-color: var(--accent); background: #13261d; }
+:is(#sheet, #topbar) .sheet-head { background: var(--card); border-bottom-color: var(--line); }
+:is(#sheet, #topbar) .sheet-grip::before { background: #4a565e; }
+:is(#sheet, #topbar) .err { color: var(--danger); }
+:is(#sheet, #topbar) .empty,
+:is(#sheet, #topbar) .search-card,
+:is(#sheet, #topbar) .line-row,
+:is(#sheet, #topbar) .trip-card,
+:is(#sheet, #topbar) .timeline,
+:is(#sheet, #topbar) .line-stops { background: var(--card); box-shadow: none; }
+:is(#sheet, #topbar) .line-row:hover,
+:is(#sheet, #topbar) .trip-card:hover { background: #1d2428; box-shadow: none; }
+:is(#sheet, #topbar) .trip-card.selected { border-color: var(--accent); background: #13261d; }
 
-#sheet .minutes,
-#sheet .tl-live { color: var(--accent-text); }
-#sheet .tag { background: #143526; color: var(--accent-text); }
-#sheet .link-btn,
-#sheet .option.location .opt-icon { color: var(--link); }
-#sheet .leave.hurry { color: var(--danger); }
-#sheet .chev { color: #5d6971; }
+:is(#sheet, #topbar) .minutes,
+:is(#sheet, #topbar) .tl-live { color: var(--accent-text); }
+:is(#sheet, #topbar) .tag { background: #143526; color: var(--accent-text); }
+:is(#sheet, #topbar) .link-btn,
+:is(#sheet, #topbar) .option.location .opt-icon { color: var(--link); }
+:is(#sheet, #topbar) .leave.hurry { color: var(--danger); }
+:is(#sheet, #topbar) .chev { color: #5d6971; }
 
-#sheet .round-btn,
-#sheet .back-btn { background: var(--field); color: var(--ink); }
-#sheet .round-btn:hover,
-#sheet .back-btn:hover { background: var(--field-hover); }
-#sheet .text-input,
-#sheet .place-input input { background: var(--field); color: var(--ink); box-shadow: none; }
-#sheet .text-input:focus,
-#sheet .place-input input:focus { background: var(--field-hover); box-shadow: 0 0 0 2px var(--accent); }
-#sheet input::placeholder { color: #7d8890; }
-#sheet .suggestions { background: #1e252a; box-shadow: 0 8px 24px rgba(0,0,0,.55); }
-#sheet .option.active,
-#sheet .option:hover { background: #1f3329; }
-#sheet .option.muted:hover,
-#sheet .option.err:hover { background: none; }
+:is(#sheet, #topbar) .round-btn,
+:is(#sheet, #topbar) .back-btn { background: var(--field); color: var(--ink); }
+:is(#sheet, #topbar) .round-btn:hover,
+:is(#sheet, #topbar) .back-btn:hover { background: var(--field-hover); }
+:is(#sheet, #topbar) .text-input,
+:is(#sheet, #topbar) .place-input input { background: var(--field); color: var(--ink); box-shadow: none; }
+:is(#sheet, #topbar) .text-input:focus,
+:is(#sheet, #topbar) .place-input input:focus { background: var(--field-hover); box-shadow: 0 0 0 2px var(--accent); }
+:is(#sheet, #topbar) input::placeholder { color: #7d8890; }
+:is(#sheet, #topbar) .suggestions { background: #1e252a; box-shadow: 0 8px 24px rgba(0,0,0,.55); }
+:is(#sheet, #topbar) .option.active,
+:is(#sheet, #topbar) .option:hover { background: #1f3329; }
+:is(#sheet, #topbar) .option.muted:hover,
+:is(#sheet, #topbar) .option.err:hover { background: none; }
 
-#sheet .rail-dot.from { border-color: var(--ink); }
-#sheet .rail-line,
-#sheet .tl-walk { border-left-color: var(--dotted); }
-#sheet .tl-pin { background: var(--ink); color: #0e1215; }
-#sheet .tl-place.end .tl-pin { background: #e53935; color: #fff; }
-#sheet .tl-dot,
-#sheet .ls-dot { background: var(--card); }
-#sheet .line-stops li.first .ls-dot,
-#sheet .line-stops li.last .ls-dot { background: var(--c); }
-#sheet .line-stops li.focus .ls-dot { background: var(--ink); border-color: var(--card); box-shadow: 0 0 0 2px var(--ink); }
-#sheet .route-badge,
-#sheet .ls-bus { box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+:is(#sheet, #topbar) .rail-dot.from { border-color: var(--ink); }
+:is(#sheet, #topbar) .rail-line,
+:is(#sheet, #topbar) .tl-walk { border-left-color: var(--dotted); }
+:is(#sheet, #topbar) .tl-pin { background: var(--ink); color: #0e1215; }
+:is(#sheet, #topbar) .tl-place.end .tl-pin { background: #e53935; color: #fff; }
+:is(#sheet, #topbar) .tl-dot,
+:is(#sheet, #topbar) .ls-dot { background: var(--card); }
+:is(#sheet, #topbar) .line-stops li.first .ls-dot,
+:is(#sheet, #topbar) .line-stops li.last .ls-dot { background: var(--c); }
+:is(#sheet, #topbar) .line-stops li.focus .ls-dot { background: var(--ink); border-color: var(--card); box-shadow: 0 0 0 2px var(--ink); }
+:is(#sheet, #topbar) .route-badge,
+:is(#sheet, #topbar) .ls-bus { box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
 
 /* bus-stop sign: anchored at the foot of the pole */
 .stop-sign {
@@ -313,3 +314,91 @@ button { font: inherit; color: inherit; }
 }
 .stop-pole { width: 3px; height: 8px; background: #455a64; border-radius: 0 0 2px 2px; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
 .stop-sign.lg .stop-pole { height: 10px; width: 4px; }
+
+/* ---------- phones: compact bottom sheet, phone-sized type and markers ---------- */
+@media (max-width: 700px) {
+  /* split layout: search card floats at the top, everything else lives in the bottom sheet, which
+     peeks at about a third of the screen and expands (grip / results) to 80% */
+  #sheet { transition: max-height .25s ease; }
+  #sheet.peek { max-height: 36vh; }
+  #sheet.open { max-height: 80vh; }
+  #topbar {
+    position: absolute; z-index: 1001; top: 8px; left: 8px; right: 8px;
+    background: var(--card); border-radius: 16px; box-shadow: 0 4px 18px rgba(0,0,0,.35);
+  }
+  #topbar .sheet-head { padding: 10px 14px 4px; border-bottom: 0; border-radius: 16px 16px 0 0; }
+  #topbar .suggestions { max-height: 55vh; }
+
+  .sheet-head { padding: 0 14px 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand { font-size: 17px; gap: 6px; }
+  .brand-mark { padding: 4px; border-radius: 7px; }
+  .status { margin-top: 0; font-size: 12px; text-align: right; min-width: 0; }
+  .status > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sheet-body { padding: 10px; }
+  .section-title { font-size: 12.5px; margin: 14px 4px 6px; }
+  .empty { font-size: 14px; padding: 12px; }
+  .empty.small { font-size: 13px; }
+  .small, .opt-detail, .line-stop, .then, .trip-sub, .leave, .step-walk { font-size: 12.5px; }
+
+  /* 16px inputs: smaller makes iPhones zoom in on focus */
+  .search-card { padding: 8px 8px 8px 12px; gap: 8px; }
+  .search-rail { padding: 13px 0; }
+  .place-input input, .text-input { font-size: 16px; padding: 9px 11px; }
+  .round-btn { width: 34px; height: 34px; font-size: 14px; }
+  .suggestions { right: -38px; max-height: 45vh; }
+  .option { font-size: 15px; padding: 8px 10px; }
+
+  .route-badge { min-width: 30px; height: 26px; font-size: 15px; padding: 0 7px; }
+  .route-badge.sm { min-width: 24px; height: 22px; font-size: 13px; padding: 0 6px; }
+  .route-badge.lg { min-width: 44px; height: 38px; font-size: 17px; }
+  .minutes .num { font-size: 26px; }
+  .minutes .num.now { font-size: 20px; }
+  .minutes .unit { font-size: 12px; }
+
+  .line-row { padding: 10px; gap: 10px; margin-bottom: 6px; }
+  .line-dest { font-size: 15.5px; }
+  .trip-card { padding: 10px 12px; margin-bottom: 6px; }
+  .trip-total { font-size: 22px; }
+  .tag { font-size: 11px; }
+
+  .detail-head { gap: 10px; padding-bottom: 10px; }
+  .back-btn { width: 36px; height: 36px; font-size: 24px; }
+  .detail-title { font-size: 22px; }
+  .detail-title.small { font-size: 16px; }
+  .timeline { padding: 12px; }
+  .tl-place { font-size: 15px; }
+  .tl-pin { width: 24px; height: 24px; font-size: 12px; }
+  .tl-stop { font-size: 14.5px; }
+  .tl-route { font-size: 14px; }
+  .tl-time, .tl-walk, .tl-live, .tl-between, .link-btn { font-size: 13px; }
+  .fineprint { font-size: 11px; }
+  .line-stops li { font-size: 14.5px; padding: 6px 0 6px 26px; }
+  .ls-bus { font-size: 11px; }
+
+  /* map: pinch to zoom (no +/- buttons), credits up top so the sheet can't hide them */
+  .leaflet-control-zoom { display: none; }
+  .map-btn { top: calc(var(--topbar-h, 0px) + 18px); width: 40px; height: 40px; }
+  .leaflet-bottom.leaflet-right { top: calc(var(--topbar-h, 0px) + 12px); bottom: auto; right: auto; left: 0; }
+  .leaflet-control-attribution { font-size: 9px; line-height: 1.4; max-width: 72vw; border-radius: 0 0 6px 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .8; }
+  /* one line by default; tap to read the full credits */
+  .leaflet-control-attribution:hover { white-space: normal; opacity: 1; }
+
+  /* smaller buses and stops so the city centre doesn't turn into a pile */
+  .bus-dot { width: 10px; height: 10px; border-width: 1.5px; }
+  .bus-dot.dim { width: 8px; height: 8px; }
+  .bus-marker { --s: 26px; gap: 2px; }
+  .bus-marker.sm { --s: 20px; }
+  .bus-marker.lg { --s: 30px; }
+  .bus-marker.xl { --s: 36px; }
+  .bus-circle { border-width: 2px; }
+  .bus-circle svg { width: 60%; height: 60%; }
+  .bus-tag { font-size: 10.5px; padding: 1px 4px; border-radius: 4px; }
+  .bus-marker.lg .bus-tag { font-size: 11px; }
+  .bus-marker.xl .bus-tag { font-size: 12px; padding: 2px 6px; }
+  .bus-marker.sm .bus-tag { font-size: 10px; }
+  .stop-sign { --s: 20px; }
+  .stop-sign.lg { --s: 24px; }
+  .stop-head svg { width: 70%; height: 70%; }
+  .leaflet-tooltip.next-bus-label { font-size: 12px; padding: 3px 7px; }
+}

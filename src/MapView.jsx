@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, Tooltip, ZoomControl, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, Tooltip, ZoomControl, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { setWorkerUrl } from 'maplibre-gl';
@@ -17,7 +17,7 @@ const PUNE = [18.5204, 73.8567];
 // Basemap: OpenFreeMap vector tiles (OpenStreetMap data; free, no key). "positron" is a light, quiet
 // style that lets routes and buses stand out. Falls back to Esri raster tiles if WebGL is unavailable.
 const BASEMAP_STYLE = import.meta.env.VITE_MAP_STYLE || 'https://tiles.openfreemap.org/styles/positron';
-const DATA_CREDITS = 'Bus data: BLRTransit &amp; croyla/pmpml-gtfs (unofficial) | Search: Photon | Walking: FOSSGIS OSRM';
+const DATA_CREDITS = 'Bus data: BLRTransit &amp; croyla/pmpml-gtfs (unofficial) | Search: Photon &amp; Nominatim | Walking: FOSSGIS OSRM';
 const BASEMAP_CREDITS = '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
 setWorkerUrl(maplibreWorkerUrl);
 const hasWebGL = (() => {
@@ -87,10 +87,20 @@ function FitTo({ points }) {
   return null;
 }
 
-// Panel-aware padding so framed things aren't hidden behind the side panel / bottom sheet.
-const fitPadding = () => (window.innerWidth > 700
-  ? { paddingTopLeft: [520, 40], paddingBottomRight: [60, 40] }
-  : { paddingTopLeft: [30, 30], paddingBottomRight: [30, Math.round(window.innerHeight * 0.5)] });
+// Panel-aware padding so framed things aren't hidden behind the side panel / bottom sheet,
+// measured from the panel's actual size (it changes as the phone sheet expands/collapses).
+const fitPadding = () => {
+  const sheet = document.getElementById('sheet');
+  if (window.innerWidth > 700) return { paddingTopLeft: [(sheet?.offsetWidth ?? 480) + 40, 40], paddingBottomRight: [60, 40] };
+  const topbar = document.getElementById('topbar');
+  return { paddingTopLeft: [24, (topbar ? topbar.offsetTop + topbar.offsetHeight : 0) + 24],
+           paddingBottomRight: [24, (sheet?.offsetHeight ?? window.innerHeight * 0.4) + 24] };
+};
+
+function MapClicks({ onClick }) {
+  useMapEvents({ click: () => onClick?.() });
+  return null;
+}
 
 // At start-up, zoom in on the rider's nearest stop (framing the rider too) once both are known.
 function StartAtNearestStop({ userLoc, stopPoint }) {
@@ -158,7 +168,7 @@ function RouteLayers({ drawn }) {
   ));
 }
 
-export default function MapView({ vehicles, routes, drawn, bounds, highlight, nextBuses, tripEnds, walkPaths = {}, userLoc, nearestStopPoint, focusStops = [], onBusClick, onLocate }) {
+export default function MapView({ vehicles, routes, drawn, bounds, highlight, nextBuses, tripEnds, walkPaths = {}, userLoc, nearestStopPoint, focusStops = [], onBusClick, onLocate, onMapClick }) {
   const firstStop = drawn[0]?.stops[0];
   const lastLeg = drawn[drawn.length - 1];
   const lastStop = lastLeg?.stops[lastLeg.stops.length - 1];
@@ -178,6 +188,7 @@ export default function MapView({ vehicles, routes, drawn, bounds, highlight, ne
       )}
       <ZoomControl position="topright" />
       <LocateButton onLocate={onLocate} />
+      <MapClicks onClick={onMapClick} />
       <StartAtNearestStop userLoc={userLoc} stopPoint={nearestStopPoint} />
       {bounds.length > 0 && <FitTo points={bounds} />}
 

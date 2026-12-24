@@ -78,7 +78,6 @@ button { font: inherit; color: inherit; }
   display: flex; flex-direction: column;
   background: var(--bg); border-radius: var(--radius); box-shadow: 0 4px 24px rgba(0,0,0,.22); overflow: hidden;
 }
-.sheet-grip { display: none; }
 .sheet-head { padding: 14px 16px 10px; background: #fff; border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 23.5px; letter-spacing: -.01em; }
 .brand-mark { display: inline-flex; padding: 5px; border-radius: 9px; background: var(--accent); color: #fff; }
@@ -91,9 +90,7 @@ button { font: inherit; color: inherit; }
 .empty.small { font-size: 17px; padding: 10px 14px; }
 
 @media (max-width: 700px) {
-  #sheet { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 52vh; border-radius: 18px 18px 0 0; }
-  .sheet-grip { display: block; width: 100%; height: 20px; padding: 0; border: none; background: none; cursor: pointer; flex: none; }
-  .sheet-grip::before { content: ''; display: block; width: 40px; height: 5px; border-radius: 3px; background: #c9ced1; margin: 8px auto 0; }
+  #sheet { top: auto; left: 0; right: 0; bottom: 0; width: auto; border-radius: 18px 18px 0 0; }
   .sheet-head { padding-top: 8px; }
 }
 
@@ -252,7 +249,6 @@ button { font: inherit; color: inherit; }
   color-scheme: dark;
 }
 :is(#sheet, #topbar) .sheet-head { background: var(--card); border-bottom-color: var(--line); }
-:is(#sheet, #topbar) .sheet-grip::before { background: #4a565e; }
 :is(#sheet, #topbar) .err { color: var(--danger); }
 :is(#sheet, #topbar) .empty,
 :is(#sheet, #topbar) .search-card,
@@ -319,9 +315,7 @@ button { font: inherit; color: inherit; }
 @media (max-width: 700px) {
   /* split layout: search card floats at the top, everything else lives in the bottom sheet, which
      peeks at about a third of the screen and expands (grip / results) to 80% */
-  #sheet { transition: max-height .25s ease; }
-  #sheet.peek { max-height: 36vh; }
-  #sheet.open { max-height: 80vh; }
+  #sheet { height: 36vh; max-height: none; }
   #topbar {
     position: absolute; z-index: 1001; top: 8px; left: 8px; right: 8px;
     background: var(--card); border-radius: 16px; box-shadow: 0 4px 18px rgba(0,0,0,.35);
@@ -329,7 +323,7 @@ button { font: inherit; color: inherit; }
   #topbar .sheet-head { padding: 10px 14px 4px; border-bottom: 0; border-radius: 16px 16px 0 0; }
   #topbar .suggestions { max-height: 55vh; }
 
-  .sheet-head { padding: 0 14px 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .sheet-head { padding: 10px 14px 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .brand { font-size: 17px; gap: 6px; }
   .brand-mark { padding: 4px; border-radius: 7px; }
   .status { margin-top: 0; font-size: 12px; text-align: right; min-width: 0; }

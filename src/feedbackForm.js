@@ -2,9 +2,9 @@
 //
 // Setup: make a Google Form with four questions (Type, Message, Contact, Context: short answer or
 // paragraph), then in the form's ⋮ menu choose "Get pre-filled link", fill the four answers with the
-// words  type  message  contact  context  and copy the link. Put it in VITE_FEEDBACK_FORM_URL.
+// words  type  message  contact  context  and copy the link. Put it in FEEDBACK_FORM_URL.
 // The field ids (entry.123…) are read from that link, so no other setup is needed.
-const PREFILLED = import.meta.env.VITE_FEEDBACK_FORM_URL || '';
+const PREFILLED = import.meta.env.FEEDBACK_FORM_URL || '';
 const FIELDS = ['type', 'message', 'contact', 'context'];
 
 function parse(link) {

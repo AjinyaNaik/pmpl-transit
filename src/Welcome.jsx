@@ -59,6 +59,7 @@ export default function Welcome({ onClose, onFeedback, guideOpen = false }) {
           <p className="welcome-small">
             If you share your location, it's used to find stops near you and walking routes. What you type
             in search and the points of a walking route are sent to the services above.
+            The app also counts visits anonymously (Vercel Web Analytics, no cookies).
           </p>
 
           <details className="guide" open={guideOpen}>

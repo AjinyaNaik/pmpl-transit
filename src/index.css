@@ -497,3 +497,41 @@ button { font: inherit; color: inherit; }
   font-size: 11px; font-weight: 800; line-height: 1.4; box-shadow: 0 1px 3px rgba(0,0,0,.3);
 }
 @media (prefers-reduced-motion: reduce) { .you-pulse { animation: none; opacity: .5; } }
+
+/* ---------- the rider's stop while exploring a route ---------- */
+.your-stop .stop-sign.lg { --s: 34px; }
+.your-stop .stop-head { box-shadow: 0 0 0 4px rgba(16,178,108,.35), 0 2px 6px rgba(0,0,0,.45); }
+.your-stop-tag {
+  /* above the sign, so it never sits under the rider's own marker when they're at the stop */
+  position: absolute; left: 0; top: -52px; transform: translate(-50%, -100%); white-space: nowrap;
+  padding: 2px 8px; border-radius: 7px; background: #10b26c; color: #fff;
+  font-size: 12px; font-weight: 800; line-height: 1.4; box-shadow: 0 1px 4px rgba(0,0,0,.35); pointer-events: none;
+}
+.ls-you {
+  display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 6px; vertical-align: 2px;
+  background: #143526; color: #3ddc97; font-size: 12px; font-weight: 800; white-space: nowrap;
+}
+.line-stops li.focus .ls-dot { background: #10b26c !important; box-shadow: 0 0 0 2px #10b26c !important; }
+@media (max-width: 700px) {
+  .your-stop .stop-sign.lg { --s: 28px; }
+  .your-stop-tag { font-size: 11px; top: -44px; }
+  .ls-you { font-size: 11px; }
+}
+
+/* ---------- buses still on their way to the rider's stop (route view) ---------- */
+.bus-marker.arriving .bus-circle { position: relative; animation: bus-bob 1.6s ease-in-out infinite; }
+.bus-marker.arriving .bus-circle::before,
+.bus-marker.arriving .bus-circle::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--bc);
+  animation: bus-ring 1.6s ease-out infinite; pointer-events: none;
+}
+.bus-marker.arriving .bus-circle::after { animation-delay: .8s; }
+.bus-eta { color: #0a8a53; font-weight: 800; }
+@keyframes bus-ring { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(2.1); opacity: 0; } }
+@keyframes bus-bob { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+.ls-bus.arriving { animation: chip-glow 1.6s ease-in-out infinite; }
+@keyframes chip-glow { 0%, 100% { box-shadow: 0 0 0 0 var(--bc); } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--bc) 35%, transparent); } }
+@media (prefers-reduced-motion: reduce) {
+  .bus-marker.arriving .bus-circle, .bus-marker.arriving .bus-circle::before, .bus-marker.arriving .bus-circle::after, .ls-bus.arriving { animation: none; }
+  .bus-marker.arriving .bus-circle::before { transform: scale(1.4); opacity: .5; }
+}

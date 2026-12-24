@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFeed, useRoutes, useNetwork, useRouteDetails } from './data.js';
-import { buildIndex, legKey, dist, placeNearestStop, placeFromPoint, busesToPlace, approachingBuses, estimateTrip } from './planner.js';
+import { buildIndex, legKey, dist, placeNearestStop, placeFromPoint, nearestStopPos, busesToPlace, approachingBuses, estimateTrip } from './planner.js';
 import { useWalks } from './walking.js';
 import { useTrips } from './useTrips.js';
 import { layoutLegs } from './layout.js';
@@ -172,6 +172,26 @@ export default function App() {
     if (sel?.kind === 'trip') sel.legs.forEach(l => approachingBuses(index, vehicles, l).forEach(b => ids.add(b.v.id)));
     return vehicles.filter(v => ids.has(v.id));
   }, [vehicles, routes, query, sel, index, focusPlace]);
+  // Exploring a route: the rider's stop on it (the one picked in "Near you", else the route's stop
+  // nearest to them, within 1 km), labelled on the map and in the stop list.
+  const yourStop = useMemo(() => {
+    if (sel?.kind !== 'route' || !index || !userLoc) return null;
+    const list = index.routes[sel.routeId] || [];
+    const pos = sel.pos ?? nearestStopPos(index, sel.routeId, { lat: userLoc[0], lon: userLoc[1] });
+    if (pos == null || pos < 0 || !list[pos]) return null;
+    const [name, lat, lon] = index.stops[list[pos]];
+    return { pos, name, point: [lat, lon], walkM: dist(userLoc, [lat, lon]) };
+  }, [sel, index, userLoc]);
+
+  // Buses on the explored route still heading to the rider's stop (id -> minutes away). These pulse;
+  // buses that have already passed the stop are drawn as usual.
+  const arriving = useMemo(() => {
+    if (!yourStop || !index) return null;
+    const m = new Map();
+    approachingBuses(index, vehicles, { routeId: sel.routeId, from: yourStop.pos }).forEach(b => m.set(b.v.id, b.etaMin));
+    return m;
+  }, [yourStop, index, vehicles, sel]);
+
   const filtering = !query.trim() && sel?.kind !== 'route' && !!focusPlace;
   const focusStops = filtering && sel?.kind !== 'trip' && index
     ? focusPlace.stops.map(s => index.stops[s]) // [name, lat, lon]
@@ -195,7 +215,7 @@ export default function App() {
   const showTopbar = isPhone && sel?.kind !== 'route' && !(detailOpen && shownTrip);
 
   if (sel?.kind === 'route') {
-    body = <RouteDetail routeId={sel.routeId} focusPos={sel.pos} index={index} routes={routes} vehicles={vehicles} onBack={closeRoute} />;
+    body = <RouteDetail routeId={sel.routeId} focusPos={yourStop?.pos ?? sel.pos} yourStop={yourStop} arriving={arriving} index={index} routes={routes} vehicles={vehicles} onBack={closeRoute} />;
   } else if (detailOpen && shownTrip) {
     body = <TripDetail trip={shownTrip} from={from} to={to} index={index} routes={routes} onBack={() => setDetailOpen(false)} />;
   } else {
@@ -248,7 +268,7 @@ export default function App() {
     <>
       <MapView
         vehicles={shown} routes={routes} drawn={drawn} bounds={bounds} highlight={legRoutes}
-        nextBuses={nextBuses} tripEnds={tripEnds} walkPaths={{ first: walks.first?.path, last: walks.last?.path }} userLoc={userLoc} userAsPerson={sel?.kind === 'route'} nearestStopPoint={nearestStop?.stopPoint} focusStops={focusStops}
+        nextBuses={nextBuses} tripEnds={tripEnds} walkPaths={{ first: walks.first?.path, last: walks.last?.path }} userLoc={userLoc} userAsPerson={sel?.kind === 'route'} yourStop={yourStop} arriving={arriving} nearestStopPoint={nearestStop?.stopPoint} focusStops={focusStops}
         onBusClick={v => showRoute(v.routeId)} onLocate={setUserLoc}
       />
       {feedbackEnabled && (

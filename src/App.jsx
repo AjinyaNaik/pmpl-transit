@@ -12,6 +12,8 @@ import RouteDetail from './RouteDetail.jsx';
 import Nearby from './Nearby.jsx';
 import { BusIcon } from './ui.jsx';
 import Welcome, { welcomeSeen } from './Welcome.jsx';
+import Feedback from './Feedback.jsx';
+import { feedbackEnabled } from './feedbackForm.js';
 
 const NO_LEGS = [];
 const MOVE_THRESHOLD_M = 25; // ignore GPS jitter smaller than this
@@ -62,7 +64,9 @@ export default function App() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [userLoc, setUserLoc] = useState(null);
-  const [showWelcome, setShowWelcome] = useState(() => !welcomeSeen());
+  // 'welcome' on a first visit; 'guide' when reopened from the header (opens the status guide)
+  const [showWelcome, setShowWelcome] = useState(() => (welcomeSeen() ? null : 'welcome'));
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   // Phones: the bottom sheet starts collapsed (header + search) and expands when there is something
   // to read. Desktop ignores this (CSS only applies it on narrow screens).
   const isPhone = useIsPhone();
@@ -218,10 +222,22 @@ export default function App() {
     );
   }
 
+  // What's on screen, attached to feedback (if the user leaves the box ticked). Place names only:
+  // "My location" is sent as that label, never as coordinates.
+  const feedbackContext = [
+    from && `From: ${from.label}`,
+    to && `To: ${to.label}`,
+    shownTrip && `Trip: ${shownTrip.legs.map(l => routes[l.routeId]?.n ?? l.routeId).join(' > ')}`,
+    sel?.kind === 'route' && `Route: ${routes[sel.routeId]?.n ?? sel.routeId}`,
+    query.trim() && `Bus search: ${query.trim()}`,
+    `${vehicles.length} buses live`,
+    `${isPhone ? 'Phone' : 'Desktop'} ${window.innerWidth}x${window.innerHeight}`,
+  ].filter(Boolean).join(' · ');
+
   const header = (
     <header className="sheet-head">
       <div className="brand"><span className="brand-mark"><BusIcon size={16} /></span> PMPML Transit
-        <button type="button" className="about-btn" onClick={() => setShowWelcome(true)} aria-label="About this app">i</button>
+        <button type="button" className="about-btn" onClick={() => setShowWelcome('guide')} aria-label="About this app and how to read it">i</button>
       </div>
       <div className="status">{status}</div>
     </header>
@@ -234,12 +250,20 @@ export default function App() {
         nextBuses={nextBuses} tripEnds={tripEnds} walkPaths={{ first: walks.first?.path, last: walks.last?.path }} userLoc={userLoc} nearestStopPoint={nearestStop?.stopPoint} focusStops={focusStops}
         onBusClick={v => showRoute(v.routeId)} onLocate={setUserLoc}
       />
+      {feedbackEnabled && (
+        <button type="button" className="map-btn feedback-fab" title="Send feedback" onClick={() => setFeedbackOpen(true)} aria-label="Send feedback">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 2v11h2v2l2.5-2H20V5H4Zm3 3h10v2H7V8Zm0 4h7v2H7v-2Z"/></svg>
+          <span className="fb-label">Feedback</span>
+        </button>
+      )}
       {showTopbar && <Topbar>{header}{searchCard}</Topbar>}
       <aside id="sheet">
         {!showTopbar && header}
         <div className="sheet-body">{body}</div>
       </aside>
-      {showWelcome && <Welcome onClose={() => setShowWelcome(false)} />}
+      {showWelcome && <Welcome guideOpen={showWelcome === 'guide'} onClose={() => setShowWelcome(null)}
+        onFeedback={feedbackEnabled ? () => { setShowWelcome(null); setFeedbackOpen(true); } : null} />}
+      {feedbackOpen && <Feedback context={feedbackContext} onClose={() => setFeedbackOpen(false)} />}
     </>
   );
 }

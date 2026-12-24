@@ -63,7 +63,6 @@ export default function App() {
   const [userLoc, setUserLoc] = useState(null);
   // Phones: the bottom sheet starts collapsed (header + search) and expands when there is something
   // to read. Desktop ignores this (CSS only applies it on narrow screens).
-  const [sheetOpen, setSheetOpen] = useState(false);
   const isPhone = useIsPhone();
 
   // Use the browser's location if the user allows it; otherwise "Nearby" stays hidden.
@@ -160,9 +159,8 @@ export default function App() {
     ? focusPlace.stops.map(s => index.stops[s]) // [name, lat, lon]
     : [];
 
-  const showRoute = (routeId, pos) => { setPinned(true); setDetailOpen(false); setSel({ kind: 'route', routeId, pos }); setSheetOpen(true); };
+  const showRoute = (routeId, pos) => { setPinned(true); setDetailOpen(false); setSel({ kind: 'route', routeId, pos }); };
   // Expand the sheet when trip results arrive.
-  useEffect(() => { if (from && to) setSheetOpen(true); }, [from, to]);
   const closeRoute = () => { setSel(null); setPinned(false); };
 
   const newest = timestamp || Math.max(0, ...vehicles.map(v => v.ts));
@@ -219,12 +217,10 @@ export default function App() {
       <MapView
         vehicles={shown} routes={routes} drawn={drawn} bounds={bounds} highlight={legRoutes}
         nextBuses={nextBuses} tripEnds={tripEnds} walkPaths={{ first: walks.first?.path, last: walks.last?.path }} userLoc={userLoc} nearestStopPoint={nearestStop?.stopPoint} focusStops={focusStops}
-        onBusClick={v => showRoute(v.routeId)} onLocate={setUserLoc} onMapClick={() => setSheetOpen(false)}
+        onBusClick={v => showRoute(v.routeId)} onLocate={setUserLoc}
       />
       {showTopbar && <Topbar>{header}{searchCard}</Topbar>}
-      <aside id="sheet" className={sheetOpen ? 'open' : 'peek'} onFocusCapture={() => setSheetOpen(true)}>
-        <button type="button" className="sheet-grip" onClick={() => setSheetOpen(o => !o)}
-          aria-label={sheetOpen ? 'Collapse panel' : 'Expand panel'} aria-expanded={sheetOpen} />
+      <aside id="sheet">
         {!showTopbar && header}
         <div className="sheet-body">{body}</div>
       </aside>

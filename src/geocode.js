@@ -4,10 +4,12 @@
 // What the user types is sent to these services. Override with VITE_GEOCODER_URL if you self-host Photon.
 const PHOTON_URL = import.meta.env.VITE_GEOCODER_URL || 'https://photon.komoot.io/api/';
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
-const PHOTON_COOLDOWN_MS = 2 * 60 * 1000;   // after a failure, skip Photon for a while
+const PHOTON_COOLDOWN_MS = 30 * 60 * 1000;  // after a failure, skip Photon for a while (kept across reloads)
+const DOWN_KEY = 'photonDownUntil';
 const NOMINATIM_GAP_MS = 1100;
 
-let photonDownUntil = 0;
+const readDown = () => { try { return Number(localStorage.getItem(DOWN_KEY)) || 0; } catch { return 0; } };
+let photonDownUntil = readDown();
 let nominatimNext = 0;
 
 const uniq = parts => parts.filter((p, i) => p && parts.indexOf(p) === i);
@@ -59,14 +61,49 @@ async function nominatim(query, bbox, signal) {
   });
 }
 
-// bbox: [minLon, minLat, maxLon, maxLat]. Returns [{ label, detail, point: [lat, lon] }].
+// OpenStreetMap search needs every word to match, and most flat/house numbers and society names
+// aren't mapped. So when the full text finds nothing, retry with looser versions of it:
+// "117/1 Spandan d-12 popular nagar warje pune" -> "spandan warje" -> "popular nagar warje" -> ...
+// "vaishali hotel" -> "vaishali".
+const FILLER = new Set(('pune maharashtra india hotel restaurant cafe near opp opposite behind beside next to ' +
+  'flat no number house plot bldg building apartment apartments apt society soc chs complex wing floor ' +
+  'the of at in and city dist district').split(' '));
+// words that only qualify the word before them ("FC Road", "Popular Nagar"): never start a retry with one
+const GENERIC = new Set('road rd marg path lane galli nagar colony peth chowk park wadi vasti phase sector'.split(' '));
+const MAX_TRIES = 5;
+
+export function relaxedQueries(query) {
+  const raw = query.trim().replace(/\s+/g, ' ');
+  const words = raw.split(/[\s,]+/).filter(Boolean);
+  const t = words.filter(w => !/\d/.test(w) && !FILLER.has(w.toLowerCase().replace(/[.:]/g, '')));
+  const out = [raw];
+  const add = arr => { const q = arr.join(' '); if (q && !out.includes(q)) out.push(q); };
+  add(t);
+  if (t.length > 2) add([t[0], t[t.length - 1]]);                // place name + locality
+  for (let i = 1; i < t.length; i++) {                           // drop the most specific words first
+    if (!GENERIC.has(t[i].toLowerCase())) add(t.slice(i));
+  }
+  return out.slice(0, MAX_TRIES);
+}
+
+// bbox: [minLon, minLat, maxLon, maxLat]. Returns [{ label, detail, point: [lat, lon], approx? }].
 export async function geocode(query, bbox, signal) {
+  const tries = relaxedQueries(query);
+  for (const [n, q] of tries.entries()) {
+    const found = await geocodeOnce(q, bbox, signal);
+    if (found.length) return n === 0 ? found : found.map(r => ({ ...r, approx: q }));
+  }
+  return [];
+}
+
+async function geocodeOnce(query, bbox, signal) {
   if (Date.now() >= photonDownUntil) {
     try {
       return await photon(query, bbox, signal);
     } catch (e) {
       if (e.name === 'AbortError') throw e;
       photonDownUntil = Date.now() + PHOTON_COOLDOWN_MS;
+      try { localStorage.setItem(DOWN_KEY, String(photonDownUntil)); } catch { /* private mode */ }
     }
   }
   try {

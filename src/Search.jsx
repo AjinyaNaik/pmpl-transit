@@ -35,7 +35,7 @@ function PlaceInput({ index, placeholder, value, onChange, userLoc, autoFocus })
 
   const stops = useMemo(() => (index && open && !value ? searchPlaces(index, text, 3) : []), [index, text, open, value]);
   const options = [
-    ...addresses.map(a => ({ kind: 'address', key: `a${a.point}`, title: a.label, detail: a.detail,
+    ...addresses.map(a => ({ kind: 'address', key: `a${a.point}`, title: a.label, detail: a.approx ? ['Closest match', a.detail].filter(Boolean).join(' · ') : a.detail,
                              pick: () => placeFromPoint(index, a.point, a.label) })),
     ...stops.map(g => ({ kind: 'stop', key: `s${g.key}`, title: g.name,
                          detail: `Bus stop · ${g.routeCount} route${g.routeCount === 1 ? '' : 's'}`,

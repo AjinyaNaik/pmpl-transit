@@ -324,7 +324,7 @@ button { font: inherit; color: inherit; }
   #topbar .suggestions { max-height: 55vh; }
 
   .sheet-head { padding: 10px 14px 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .brand { font-size: 17px; gap: 6px; }
+  .brand { font-size: 17px; gap: 6px; white-space: nowrap; flex: none; }
   .brand-mark { padding: 4px; border-radius: 7px; }
   .status { margin-top: 0; font-size: 12px; text-align: right; min-width: 0; }
   .status > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

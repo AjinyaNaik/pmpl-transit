@@ -1,12 +1,12 @@
 // Address search.
-// 1. Ola Maps (when VITE_OLA_MAPS_KEY is set): India-specific data that knows societies, shops and
+// 1. Ola Maps (when OLA_MAPS_KEY is set): India-specific data that knows societies, shops and
 //    most addresses. Search-as-you-type, plus its full-address lookup when the text looks like an address.
 // 2. Photon (komoot), a free OpenStreetMap geocoder. Its public server sometimes refuses connections.
 // 3. OpenStreetMap's Nominatim, kept to one request a second per its usage policy.
 // What the user types is sent to these services. Override Photon with VITE_GEOCODER_URL if you self-host it.
 // Note: VITE_ variables are built into the page, so the Ola key is visible to visitors; restrict it in
 // the Ola dashboard if possible.
-const OLA_KEY = import.meta.env.VITE_OLA_MAPS_KEY;
+const OLA_KEY = import.meta.env.OLA_MAPS_KEY;
 const OLA_URL = 'https://api.olamaps.io/places/v1';
 export const GEOCODER_CREDIT = OLA_KEY ? 'Search: Ola Maps' : 'Search: Photon &amp; Nominatim';
 const PHOTON_URL = import.meta.env.VITE_GEOCODER_URL || 'https://photon.komoot.io/api/';

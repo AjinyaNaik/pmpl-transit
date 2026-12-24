@@ -6,7 +6,7 @@ import { BusIcon, LiveIcon } from './ui.jsx';
 const SEEN_KEY = 'pmpml-welcome-v1';
 // Optional link for the feedback line (a form, an issue tracker, an email link): set VITE_FEEDBACK_URL.
 const FEEDBACK_URL = import.meta.env.VITE_FEEDBACK_URL;
-const SEARCH_BY = import.meta.env.VITE_OLA_MAPS_KEY
+const SEARCH_BY = import.meta.env.OLA_MAPS_KEY
   ? 'Ola Maps, with OpenStreetMap search (Photon / Nominatim) as a backup'
   : 'OpenStreetMap search (Photon / Nominatim)';
 

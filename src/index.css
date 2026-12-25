@@ -541,3 +541,24 @@ button { font: inherit; color: inherit; }
 @media (max-width: 700px) {
   .sheet-head .back-btn { width: 30px; height: 30px; font-size: 24px; }
 }
+
+/* ---------- scrolling timing disclaimer ---------- */
+.ticker { --tk-h: 26px; height: var(--tk-h); overflow: hidden; display: flex; align-items: center; flex: none;
+  background: #2b2412; color: #f5c451; border-top: 1px solid #5a4716; font-size: 12.5px; font-weight: 700; }
+.ticker-track { display: flex; width: max-content; animation: ticker 28s linear infinite; }
+.ticker-item { padding-right: 80px; white-space: nowrap; }
+.ticker:hover .ticker-track { animation-play-state: paused; }
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+/* under the destination field (in the left panel on laptops, in the top card on phones) */
+.ticker-top { margin-top: 8px; border: 1px solid #5a4716; border-radius: 8px; }
+@media (max-width: 700px) {
+  .ticker { --tk-h: 24px; font-size: 11.5px; }
+  /* phones: inside the top card, under the destination field */
+  .ticker-top { margin: 2px 8px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation: none; }
+  .ticker-item + .ticker-item { display: none; }
+  .ticker-item { white-space: normal; padding: 0 10px; }
+  .ticker { height: auto; min-height: var(--tk-h); }
+}

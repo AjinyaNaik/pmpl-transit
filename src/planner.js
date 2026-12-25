@@ -3,6 +3,8 @@
 // A "leg" is { routeId, from, to } — board at position `from` and get off at position `to`
 // in that route's stop list (positions match routes/<id>.json and network.routes[id]).
 
+import { travelMin, fixAgeMin, stalledMin, STALLED_MIN, update as updateTraffic } from './traffic.js';
+
 const NEARBY_M = 150;         // stops this close to a chosen stop count as the same place
 const WALK_RADIUS_M = 800;    // stops considered around an address / GPS position
 const WALK_M_PER_STOP = 150;  // when ranking, walking this far costs as much as riding one stop
@@ -231,41 +233,72 @@ function along(a, b, p) {
 // Live buses on a leg's route that haven't reached the boarding stop yet, soonest first:
 // [{ v, stopsAway, etaMin }]. The ETA uses the route's scheduled stop-to-stop times, starting from
 // where the bus is between its two nearest stops.
-export function approachingBuses(index, vehicles, leg) {
-  const list = index.routes[leg.routeId];
-  if (!list) return [];
-  const times = routeTimes(index, leg.routeId);
+// Where a bus is along a route: nearest stop position `pos` and `at`, timetable minutes from the first
+// stop (interpolated between stops), plus `fwd` (> 0 once it has left `pos`). Null if it's off the route.
+export function progressOnRoute(index, rid, v) {
+  const list = index.routes[rid];
+  if (!list) return null;
+  const times = routeTimes(index, rid);
   const pt = i => [index.stops[list[i]][1], index.stops[list[i]][2]];
+  const bus = [v.lat, v.lon];
+  let pos = -1, best = Infinity;
+  list.forEach((s, i) => {
+    const d = dist(bus, [index.stops[s][1], index.stops[s][2]]);
+    if (d < best) { best = d; pos = i; }
+  });
+  if (best > 1000) return null;
+  let at = times[pos];
+  const fwd = pos + 1 < list.length ? along(pt(pos), pt(pos + 1), bus) : 0;
+  if (fwd > 0) {
+    at += Math.min(fwd, 1) * (times[pos + 1] - times[pos]);
+  } else if (pos > 0) {
+    const back = along(pt(pos - 1), pt(pos), bus); // still approaching its nearest stop
+    if (back > 0 && back < 1) at = times[pos - 1] + back * (times[pos] - times[pos - 1]);
+  }
+  return { pos, at, fwd, times, list };
+}
+
+// Feeds the live traffic model with a new feed (see traffic.js). Call once per feed, before ETAs.
+export function learnTraffic(index, vehicles, feedTimestamp) {
+  updateTraffic(index, vehicles, feedTimestamp, v => progressOnRoute(index, v.routeId, v));
+}
+
+// Live buses on a leg's route that haven't reached the boarding stop yet, soonest first:
+// [{ v, stopsAway, etaMin, trafficMin, stalled }]. etaMin: timetable stop-to-stop times scaled by live
+// traffic on each stretch, minus the minutes since the bus's GPS fix. trafficMin: how much longer than
+// timetabled. stalled: minutes it has reported without moving, once that's STALLED_MIN or more (likely
+// parked or on a break); such buses sort after the moving ones.
+export function approachingBuses(index, vehicles, leg) {
   const out = [];
   for (const v of vehicles) {
     if (v.routeId !== leg.routeId) continue;
-    const bus = [v.lat, v.lon];
-    let pos = -1, best = Infinity;
-    list.forEach((s, i) => {
-      const d = dist(bus, [index.stops[s][1], index.stops[s][2]]);
-      if (d < best) { best = d; pos = i; }
+    const p = progressOnRoute(index, leg.routeId, v);
+    if (!p || p.pos > leg.from) continue;
+    if (p.fwd > 0 && p.pos === leg.from) continue; // already past the boarding stop
+    const travel = travelMin(p.list, p.times, p.at, leg.from);
+    out.push({
+      v,
+      stopsAway: leg.from - p.pos,
+      etaMin: Math.max(0, travel - fixAgeMin(v)),
+      trafficMin: travel - Math.max(0, p.times[leg.from] - p.at),
+      stalled: stalledMin(v) >= STALLED_MIN ? stalledMin(v) : 0,
     });
-    if (best > 1000 || pos > leg.from) continue;
-
-    // Where along the route the bus is, in scheduled minutes from the first stop.
-    let at = times[pos], stopsAway = leg.from - pos;
-    const fwd = pos + 1 < list.length ? along(pt(pos), pt(pos + 1), bus) : 0;
-    if (fwd > 0) {
-      if (pos === leg.from) continue; // already past the boarding stop
-      at += Math.min(fwd, 1) * (times[pos + 1] - times[pos]);
-    } else if (pos > 0) {
-      const back = along(pt(pos - 1), pt(pos), bus); // still approaching its nearest stop
-      if (back > 0 && back < 1) at = times[pos - 1] + back * (times[pos] - times[pos - 1]);
-    }
-    out.push({ v, stopsAway, etaMin: Math.max(0, times[leg.from] - at) });
   }
-  return out.sort((a, b) => a.etaMin - b.etaMin || a.stopsAway - b.stopsAway);
+  return out.sort((a, b) => (a.stalled > 0) - (b.stalled > 0) || a.etaMin - b.etaMin || a.stopsAway - b.stopsAway);
+}
+
+// Riding from stop position `from` to `to`: live-traffic minutes, and the timetable's.
+export function rideTime(index, rid, from, to) {
+  const list = index.routes[rid], times = routeTimes(index, rid);
+  const base = times[to] - times[from];
+  return { min: list ? travelMin(list, times, times[from], to) : base, base };
 }
 
 // "4 stops away · ~7 min", or "at your stop" / "arriving now".
 export function fmtAway(n, where = 'your stop') {
-  const eta = n.etaMin < 1 ? 'arriving now' : `~${Math.round(n.etaMin)} min`;
-  if (n.stopsAway === 0) return n.etaMin < 1 ? `at ${where}` : `approaching ${where} · ${eta}`;
+  const eta = n.stalled ? `not moving for ${Math.round(n.stalled)} min`
+    : n.etaMin < 1 ? 'arriving now' : `~${Math.round(n.etaMin)} min`;
+  if (n.stopsAway === 0) return n.stalled ? `near ${where} · ${eta}` : n.etaMin < 1 ? `at ${where}` : `approaching ${where} · ${eta}`;
   return `${n.stopsAway} stop${n.stopsAway === 1 ? '' : 's'} away · ${eta}`;
 }
 
@@ -300,20 +333,18 @@ export function estimateTrip(index, vehicles, r, now = Date.now()) {
   const bus1 = buses1.find(b => b.etaMin >= walk1 - CATCH_GRACE_MIN) ?? null;
   const missed1 = !bus1 && buses1.length > 0;
   const b1 = bus1 ? bus1.etaMin : walk1 + UNKNOWN_WAIT_MIN;
-  const t1 = routeTimes(index, l1.routeId);
-  const ride1 = t1[l1.to] - t1[l1.from];
-  let end = b1 + ride1, bus2 = null, b2 = null, ride2 = 0;
+  const { min: ride1, base: ride1Base } = rideTime(index, l1.routeId, l1.from, l1.to);
+  let end = b1 + ride1, bus2 = null, b2 = null, ride2 = 0, ride2Base = 0;
   if (l2) {
     const buses2 = approachingBuses(index, vehicles, l2);
     bus2 = buses2.find(b => b.etaMin >= end) ?? null; // a bus that reaches the change stop after you do
     b2 = bus2 ? bus2.etaMin : end + UNKNOWN_WAIT_MIN;
-    const t2 = routeTimes(index, l2.routeId);
-    ride2 = t2[l2.to] - t2[l2.from];
+    ({ min: ride2, base: ride2Base } = rideTime(index, l2.routeId, l2.from, l2.to));
     end = b2 + ride2;
   }
   const total = end + walk2;
   return {
-    now, walk1, walk2, bus1, missed1, b1, ride1, bus2, b2, ride2, total,
+    now, walk1, walk2, bus1, missed1, b1, ride1, ride1Base, bus2, b2, ride2, ride2Base, total,
     hurry: !!bus1 && bus1.etaMin < walk1,
     leaveIn: bus1 ? Math.max(0, b1 - walk1) : null,
     arrive: now + total * 60000,

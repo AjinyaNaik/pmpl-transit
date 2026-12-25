@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFeed, useRoutes, useNetwork, useRouteDetails } from './data.js';
-import { buildIndex, legKey, dist, placeNearestStop, placeFromPoint, nearestStopPos, busesToPlace, approachingBuses, estimateTrip } from './planner.js';
+import { buildIndex, learnTraffic, legKey, dist, placeNearestStop, placeFromPoint, nearestStopPos, busesToPlace, approachingBuses, estimateTrip } from './planner.js';
 import { useWalks } from './walking.js';
 import { useTrips } from './useTrips.js';
 import { layoutLegs } from './layout.js';
@@ -67,10 +67,16 @@ export default function App() {
   const routes = useRoutes();
   const network = useNetwork();
   const index = useMemo(() => (network ? buildIndex(network) : null), [network]);
+  // Learn live traffic from each new feed before anything below estimates arrival times. Runs once per
+  // feed (a repeat call with the same feed changes nothing), so it's safe inside useMemo.
+  const liveVehicles = useMemo(() => {
+    if (index) learnTraffic(index, vehicles, timestamp);
+    return vehicles;
+  }, [index, vehicles, timestamp]);
 
   const [from, setFrom] = useState(null);
   const [to, setTo] = useState(null);
-  const trips = useTrips(index, vehicles, from, to);
+  const trips = useTrips(index, liveVehicles, from, to);
 
   // What the map highlights: a planned trip { kind: 'trip', legs } or a line { kind: 'route', routeId, pos }.
   const [sel, setSel] = useState(null);

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { planTrips, approachingBuses, estimateTrip, varied } from './planner.js';
+import { co2Saved } from './co2.js';
 
 // Default choice is a direct bus. A trip with a change is preferred only when the direct bus means a
 // long walk to its stop and the change trip starts from a stop that is clearly closer.
@@ -31,7 +32,7 @@ export function useTrips(index, vehicles, from, to) {
     const live = candidates
       .filter(r => approachingBuses(index, vehicles, r.legs[0]).length
         && (!r.legs[1] || approachingBuses(index, vehicles, r.legs[1]).length))
-      .map(r => ({ ...r, est: estimateTrip(index, vehicles, r) }));
+      .map(r => ({ ...r, est: estimateTrip(index, vehicles, r), co2: co2Saved(index, r) }));
     const catchable = live.filter(r => r.est.bus1);
     return (catchable.length ? catchable : live)
       .sort((a, b) => a.est.total - b.est.total || a.cost - b.cost);

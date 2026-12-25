@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { fmtMin, fmtDist, fmtAway, clock, headsign } from './planner.js';
 import { routeColor } from './colors.js';
 import { RouteBadge, WalkIcon, LiveIcon } from './ui.jsx';
+import { co2Saved, fmtKg } from './co2.js';
 
 function Leg({ leg, li, bus, missed, boardAt, rideMin, rideBase, index, routes }) {
   const [open, setOpen] = useState(false);
@@ -44,6 +45,7 @@ function Leg({ leg, li, bus, missed, boardAt, rideMin, rideBase, index, routes }
 export default function TripDetail({ trip, from, to, index, routes }) {
   const { legs, est } = trip;
   const at = min => est.now + min * 60000;
+  const co2 = co2Saved(index, trip);
   return (
     <div className="detail">
       <div className="detail-head">
@@ -52,6 +54,17 @@ export default function TripDetail({ trip, from, to, index, routes }) {
           <div className="muted">Arrive {clock(est.arrive)} · {trip.stops} stops{trip.transfers ? ' · 1 change' : ''}</div>
         </div>
       </div>
+      {co2.car >= 0.01 && (
+        <div className="co2-card">
+          <span className="co2-leaf" aria-hidden="true">🌱</span>
+          <div>
+            <div className="co2-main">You save about <b>{fmtKg(co2.car)} CO₂</b> by taking the bus instead of driving a car</div>
+            <div className="co2-sub">
+              {co2.twoWheeler >= 0.01 ? `${fmtKg(co2.twoWheeler)} vs a scooter · ` : ''}{co2.totalKm.toFixed(1)} km trip
+            </div>
+          </div>
+        </div>
+      )}
       <ol className="timeline">
         <li className="tl-place start"><span className="tl-pin">A</span><b>{from.label}</b></li>
         {from.point && (
@@ -69,7 +82,8 @@ export default function TripDetail({ trip, from, to, index, routes }) {
         <li className="tl-place end"><span className="tl-pin">B</span><b>{to.label}</b><span className="tl-time">{clock(est.arrive)}</span></li>
       </ol>
       <p className="fineprint">Times use live bus positions and the PMPML timetable's run times, adjusted for live traffic measured from how fast buses are moving right now.
-        Walking routes: OpenStreetMap via routing.openstreetmap.de.</p>
+        Walking routes: OpenStreetMap via routing.openstreetmap.de.
+        CO₂ uses the India GHG Program's road transport emission factors: a small petrol car with one person, a scooter, and a city bus per passenger.</p>
     </div>
   );
 }

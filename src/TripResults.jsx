@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { legKey, fmtMin, clock } from './planner.js';
 import { RouteBadge, WalkIcon, Minutes } from './ui.jsx';
+import { fmtKg } from './co2.js';
 
 const MIN_WALK_SHOWN_M = 40;
 
@@ -22,6 +23,7 @@ function TripCard({ r, routes, recommended, selected, onPick }) {
         <div className="trip-sub">
           Arrive {clock(est.arrive)} · {r.stops} stops{r.transfers ? ' · 1 change' : ''}
         </div>
+        {r.co2?.car >= 0.01 && <div className="co2-chip">🌱 Saves {fmtKg(r.co2.car)} CO₂ vs car</div>}
       </div>
       <div className="trip-next">
         <Minutes min={est.b1} />

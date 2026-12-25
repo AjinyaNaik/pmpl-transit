@@ -579,3 +579,17 @@ button { font: inherit; color: inherit; }
 .inapp-close { width: 28px; height: 28px; border: none; background: none; color: #8ea6bd; font-size: 20px; cursor: pointer; }
 
 .traffic-note { color: #f5a524; font-weight: 700; }
+
+/* ---------- CO2 saved ---------- */
+.co2-chip { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 6px; background: #143526; color: #3ddc97; font-size: 13px; font-weight: 700; }
+.co2-card { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px;
+  background: linear-gradient(135deg, #12301f, #163a28); border: 1px solid #22573a; }
+.co2-leaf { font-size: 22px; line-height: 1; }
+.co2-main { font-size: 15.5px; line-height: 1.35; color: #d9f5e6; }
+.co2-main b { color: #3ddc97; }
+.co2-sub { margin-top: 3px; font-size: 13px; color: #8fc4a8; }
+@media (max-width: 700px) {
+  .co2-chip { font-size: 11.5px; margin-top: 4px; }
+  .co2-main { font-size: 14px; }
+  .co2-sub { font-size: 12px; }
+}

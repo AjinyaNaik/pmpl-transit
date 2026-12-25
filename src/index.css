@@ -562,3 +562,18 @@ button { font: inherit; color: inherit; }
   .ticker-item { white-space: normal; padding: 0 10px; }
   .ticker { height: auto; min-height: var(--tk-h); }
 }
+
+/* ---------- in-app browser (Instagram / Facebook / Messenger) location notice ---------- */
+.inapp-banner {
+  display: flex; align-items: center; gap: 10px; margin: 8px 8px 0; padding: 9px 10px 9px 12px;
+  border-radius: 12px; background: #1d2b3a; border: 1px solid #2f4a66; color: #dbe8f5; font-size: 13px; line-height: 1.4;
+}
+#sheet > .inapp-banner { margin: 8px 12px 0; }
+.inapp-text { flex: 1; min-width: 0; }
+.inapp-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.inapp-btn {
+  padding: 7px 10px; border-radius: 9px; border: 1px solid #3b5f84; background: none; color: #9fd0ff;
+  font-size: 13px; font-weight: 800; text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.inapp-btn.primary { background: #1a73e8; border-color: #1a73e8; color: #fff; }
+.inapp-close { width: 28px; height: 28px; border: none; background: none; color: #8ea6bd; font-size: 20px; cursor: pointer; }

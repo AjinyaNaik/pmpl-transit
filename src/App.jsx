@@ -13,6 +13,7 @@ import Nearby from './Nearby.jsx';
 import { BusIcon, BackButton } from './ui.jsx';
 import Welcome, { welcomeSeen } from './Welcome.jsx';
 import Feedback from './Feedback.jsx';
+import InAppBanner, { inAppBrowser } from './InAppBanner.jsx';
 import { feedbackEnabled } from './feedbackForm.js';
 import { COPYRIGHT } from './copyright.js';
 
@@ -77,6 +78,7 @@ export default function App() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [userLoc, setUserLoc] = useState(null);
+  const [geoFailed, setGeoFailed] = useState(false); // denied, unavailable, or nothing within 8 s
   // 'welcome' on a first visit; 'guide' when reopened from the header (opens the status guide)
   const [showWelcome, setShowWelcome] = useState(() => (welcomeSeen() ? null : 'welcome'));
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -86,16 +88,20 @@ export default function App() {
 
   // Use the browser's location if the user allows it; otherwise "Nearby" stays hidden.
   useEffect(() => {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) { setGeoFailed(true); return; }
+    let got = false;
     const id = navigator.geolocation.watchPosition(
       p => {
+        got = true;
+        setGeoFailed(false);
         const ll = [p.coords.latitude, p.coords.longitude];
         setUserLoc(prev => (prev && dist(prev, ll) < MOVE_THRESHOLD_M ? prev : ll));
       },
-      () => {}, // denied or unavailable: keep it blank
+      () => setGeoFailed(true), // denied or unavailable: keep it blank
       { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 },
     );
-    return () => navigator.geolocation.clearWatch(id);
+    const slow = setTimeout(() => { if (!got) setGeoFailed(true); }, 8000);
+    return () => { navigator.geolocation.clearWatch(id); clearTimeout(slow); };
   }, []);
 
   // A new search starts by following the recommended trip.
@@ -279,6 +285,9 @@ export default function App() {
   // Back, from a route or a trip's steps: kept in the header so it never scrolls out of view.
   const onBack = sel?.kind === 'route' ? closeRoute : detailOpen && shownTrip ? () => setDetailOpen(false) : null;
 
+  // Inside Instagram/Facebook/Messenger, explain why location isn't working (only once it has failed).
+  const inAppNote = inAppBrowser && geoFailed && !userLoc ? <InAppBanner /> : null;
+
   const header = (
     <header className="sheet-head">
       <div className="brand">
@@ -302,9 +311,10 @@ export default function App() {
           <span className="fb-label">Feedback</span>
         </button>
       )}
-      {showTopbar && <Topbar>{header}{searchCard}<Ticker className="ticker-top" /></Topbar>}
+      {showTopbar && <Topbar>{inAppNote}{header}{searchCard}<Ticker className="ticker-top" /></Topbar>}
       <aside id="sheet">
         {!showTopbar && header}
+        {!showTopbar && inAppNote}
         <div className="sheet-body">{body}</div>
         {!searchShown && <Ticker />}
         <footer className="sheet-foot">{COPYRIGHT}</footer>

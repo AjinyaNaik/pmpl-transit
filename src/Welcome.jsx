@@ -51,8 +51,8 @@ export default function Welcome({ onClose, onFeedback, guideOpen = false }) {
             <p>
               Arrival times won't be exact. Bus positions reach the app with a delay, some buses send
               patchy or no GPS data, and PMPML's tracking infrastructure has its own limitations. Times are
-              worked out from timetable run times, so traffic isn't included, and some buses may not
-              appear at all. Give yourself a few extra minutes.
+              adjusted for live traffic, measured from how fast buses are moving right now, but sudden jams
+              still catch them out, and some buses may not appear at all. Give yourself a few extra minutes.
             </p>
           </div>
 
@@ -84,12 +84,16 @@ export default function Welcome({ onClose, onFeedback, guideOpen = false }) {
               <dt><span className="g-tag">Recommended</span></dt>
               <dd>The direct bus, unless its stop is a long walk (over 600 m) and a trip with one change starts at least 300 m closer.</dd>
             </dl>
-            <p className="welcome-small">Trips are sorted by arrival time, and only trips with a live bus on the way are shown. They update every 15 seconds.</p>
+            <p className="welcome-small">Trips are sorted by arrival time, and only trips with a live bus on the way are shown. They update as new bus positions arrive (about every 30–40 seconds). "+4 min traffic" on a ride means buses on that road are currently slower than the timetable.</p>
 
             <h4>Trip steps</h4>
             <dl>
               <dt>4 stops away · ~7 min</dt>
               <dd>Where the live bus is: how many stops before yours, and roughly when it gets there. "Approaching your stop" and "at your stop" mean it's almost there.</dd>
+              <dt>4 stops away · not moving for 6 min</dt>
+              <dd>The bus keeps sending its position but hasn't moved for a while: it may be parked, on a break or stuck. The app picks a moving bus for you when there is one.</dd>
+              <dt>+4 min traffic</dt>
+              <dd>Buses on that road are currently slower than the timetable, so the ride takes longer. Measured live from how fast buses are moving.</dd>
               <dt>Walk 6 min (estimate)</dt>
               <dd>A straight-line guess. It's replaced by the real walking route when that loads.</dd>
             </dl>

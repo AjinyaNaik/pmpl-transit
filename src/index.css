@@ -577,3 +577,5 @@ button { font: inherit; color: inherit; }
 }
 .inapp-btn.primary { background: #1a73e8; border-color: #1a73e8; color: #fff; }
 .inapp-close { width: 28px; height: 28px; border: none; background: none; color: #8ea6bd; font-size: 20px; cursor: pointer; }
+
+.traffic-note { color: #f5a524; font-weight: 700; }

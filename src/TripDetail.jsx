@@ -3,7 +3,7 @@ import { fmtMin, fmtDist, fmtAway, clock, headsign } from './planner.js';
 import { routeColor } from './colors.js';
 import { RouteBadge, WalkIcon, LiveIcon } from './ui.jsx';
 
-function Leg({ leg, li, bus, missed, boardAt, rideMin, index, routes }) {
+function Leg({ leg, li, bus, missed, boardAt, rideMin, rideBase, index, routes }) {
   const [open, setOpen] = useState(false);
   const r = routes[leg.routeId];
   const n = r?.n ?? leg.routeId;
@@ -28,6 +28,7 @@ function Leg({ leg, li, bus, missed, boardAt, rideMin, index, routes }) {
         )}
         <button type="button" className="link-btn" onClick={() => setOpen(o => !o)}>
           {open ? '▾' : '▸'} Ride {leg.to - leg.from} stop{leg.to - leg.from === 1 ? '' : 's'} · {fmtMin(rideMin)}
+          {rideMin - rideBase >= 2 && <span className="traffic-note"> · +{Math.round(rideMin - rideBase)} min traffic</span>}
         </button>
         {open && <ul className="tl-between">{between.map((s, i) => <li key={i}>{s}</li>)}</ul>}
       </div>
@@ -57,9 +58,9 @@ export default function TripDetail({ trip, from, to, index, routes }) {
           <li className="tl-walk"><WalkIcon /> Walk {trip.walkFromReal ? '' : '~'}{fmtDist(trip.walkFrom)} · {fmtMin(Math.max(1, est.walk1))}
             {!trip.walkFromReal && <span className="muted small"> (estimate)</span>}</li>
         )}
-        <Leg leg={legs[0]} li={0} bus={est.bus1} missed={est.missed1} boardAt={at(est.b1)} rideMin={est.ride1} index={index} routes={routes} />
+        <Leg leg={legs[0]} li={0} bus={est.bus1} missed={est.missed1} boardAt={at(est.b1)} rideMin={est.ride1} rideBase={est.ride1Base} index={index} routes={routes} />
         {legs[1] && (
-          <Leg leg={legs[1]} li={1} bus={est.bus2} boardAt={at(est.b2)} rideMin={est.ride2} index={index} routes={routes} />
+          <Leg leg={legs[1]} li={1} bus={est.bus2} boardAt={at(est.b2)} rideMin={est.ride2} rideBase={est.ride2Base} index={index} routes={routes} />
         )}
         {to.point && (
           <li className="tl-walk"><WalkIcon /> Walk {trip.walkToReal ? '' : '~'}{fmtDist(trip.walkTo)} · {fmtMin(Math.max(1, est.walk2))}
@@ -67,7 +68,7 @@ export default function TripDetail({ trip, from, to, index, routes }) {
         )}
         <li className="tl-place end"><span className="tl-pin">B</span><b>{to.label}</b><span className="tl-time">{clock(est.arrive)}</span></li>
       </ol>
-      <p className="fineprint">Times use live bus positions and the PMPML timetable's run times; traffic isn't included.
+      <p className="fineprint">Times use live bus positions and the PMPML timetable's run times, adjusted for live traffic measured from how fast buses are moving right now.
         Walking routes: OpenStreetMap via routing.openstreetmap.de.</p>
     </div>
   );

@@ -38,6 +38,18 @@ const ago = s => {
 };
 
 // Phone top bar; publishes its height as --topbar-h so map controls and framing sit below it.
+// Always-scrolling notice about timing accuracy. The text is repeated so the loop has no gap.
+const TIMING_NOTE = 'Bus timings may be off by up to 5 minutes due to limitations in PMPML\u2019s tracking infrastructure.';
+function Ticker({ className = '' }) {
+  return (
+    <div className={`ticker ${className}`} role="note" aria-label={TIMING_NOTE}>
+      <div className="ticker-track" aria-hidden="true">
+        {[0, 1].map(i => <span key={i} className="ticker-item">⚠ {TIMING_NOTE}</span>)}
+      </div>
+    </div>
+  );
+}
+
 function Topbar({ children }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -218,7 +230,10 @@ export default function App() {
   const searchCard = <SearchCard index={index} from={from} to={to} setFrom={setFromByUser} setTo={setTo} userLoc={userLoc} />;
   // Phones: start/destination float at the top; the sheet below holds nearby buses, results and details.
   // The top bar hides while a trip's steps or a route are open, to give the map room.
-  const showTopbar = isPhone && sel?.kind !== 'route' && !(detailOpen && shownTrip);
+  // Home and trip results show the search fields (with the timing ticker under them); a route or a
+  // trip's steps don't, so there the ticker sits at the foot of the panel instead.
+  const searchShown = sel?.kind !== 'route' && !(detailOpen && shownTrip);
+  const showTopbar = isPhone && searchShown;
 
   if (sel?.kind === 'route') {
     body = <RouteDetail routeId={sel.routeId} focusPos={yourStop?.pos ?? sel.pos} yourStop={yourStop} arriving={arriving} index={index} routes={routes} vehicles={vehicles} />;
@@ -227,7 +242,7 @@ export default function App() {
   } else {
     body = (
       <>
-        {!isPhone && searchCard}
+        {!isPhone && <>{searchCard}<Ticker className="ticker-top" /></>}
         {from && to ? (
           <TripResults trips={trips} routes={routes} selectedKey={selKey} selectedTrip={shownTrip}
             onPick={r => { setPinned(true); setSel({ kind: 'trip', legs: r.legs }); setDetailOpen(true); }} />
@@ -287,10 +302,11 @@ export default function App() {
           <span className="fb-label">Feedback</span>
         </button>
       )}
-      {showTopbar && <Topbar>{header}{searchCard}</Topbar>}
+      {showTopbar && <Topbar>{header}{searchCard}<Ticker className="ticker-top" /></Topbar>}
       <aside id="sheet">
         {!showTopbar && header}
         <div className="sheet-body">{body}</div>
+        {!searchShown && <Ticker />}
         <footer className="sheet-foot">{COPYRIGHT}</footer>
       </aside>
       {showWelcome && <Welcome guideOpen={showWelcome === 'guide'} onClose={() => setShowWelcome(null)}

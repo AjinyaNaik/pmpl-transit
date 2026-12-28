@@ -73,7 +73,9 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // feed, tiles, geocoding, walking, analytics
-  if (url.pathname.startsWith('/_vercel/')) return;
+  if (url.pathname.startsWith('/_vercel/') || url.pathname.startsWith('/api/')) return;
+  // Only the app's own page is kept for offline; other pages (e.g. /stats.html) must not replace it.
+  if (request.mode === 'navigate' && url.pathname !== '/' && url.pathname !== '/index.html') return;
   if (request.mode === 'navigate') event.respondWith(page(request));
   else if (url.pathname.startsWith('/assets/')) event.respondWith(asset(request));
   else if (url.pathname.startsWith('/data/')) event.respondWith(staleWhileRevalidate(request, DATA));

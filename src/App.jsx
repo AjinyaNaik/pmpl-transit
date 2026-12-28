@@ -17,6 +17,7 @@ import InstallBanner from './Install.jsx';
 import InAppBanner, { inAppBrowser } from './InAppBanner.jsx';
 import { feedbackEnabled } from './feedbackForm.js';
 import { COPYRIGHT } from './copyright.js';
+import { searchEvent, trackSearch } from './track.js';
 
 const NO_LEGS = [];
 const MOVE_THRESHOLD_M = 25; // ignore GPS jitter smaller than this
@@ -78,6 +79,14 @@ export default function App() {
   const [from, setFrom] = useState(null);
   const [to, setTo] = useState(null);
   const trips = useTrips(index, liveVehicles, from, to);
+
+  // Anonymous stats: one event per search, once its first results are in (see src/track.js).
+  const trackedSearch = useRef(null);
+  useEffect(() => {
+    if (!trips.ranked || !from || !to || trackedSearch.current === trips.candidates) return;
+    trackedSearch.current = trips.candidates;
+    trackSearch(searchEvent(index, routes, from, to, trips.recommended));
+  }, [trips.ranked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // What the map highlights: a planned trip { kind: 'trip', legs } or a line { kind: 'route', routeId, pos }.
   const [sel, setSel] = useState(null);

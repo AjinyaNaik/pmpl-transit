@@ -312,7 +312,7 @@ export default function App() {
     <>
       <MapView
         vehicles={shown} routes={routes} drawn={drawn} bounds={bounds} highlight={legRoutes}
-        nextBuses={nextBuses} tripEnds={tripEnds} walkPaths={{ first: walks.first?.path, last: walks.last?.path }} userLoc={userLoc} userAsPerson={sel?.kind === 'route'} yourStop={yourStop} arriving={arriving} nearestStopPoint={nearestStop?.stopPoint} focusStops={focusStops}
+        nextBuses={nextBuses} tripEnds={tripEnds} walkPaths={{ first: walks.first?.path, last: walks.last?.path }} userLoc={userLoc} yourStop={yourStop} arriving={arriving} nearestStopPoint={nearestStop?.stopPoint} focusStops={focusStops}
         onBusClick={v => showRoute(v.routeId)} onLocate={setUserLoc}
       />
       {feedbackEnabled && (

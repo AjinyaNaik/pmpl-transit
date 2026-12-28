@@ -120,8 +120,10 @@ export default function Welcome({ onClose, onFeedback, guideOpen = false }) {
               <dd>Other buses heading to your starting point, or to your nearest stop before you've searched. They become dots when there are many.</dd>
               <dt>Green stop signs</dt>
               <dd>Your nearest stop, or the stops at your starting point. Signs along a route mark its key stops; small dots are the other stops.</dd>
-              <dt>A and B pins</dt>
+              <dt>Green ring and red flag</dt>
               <dd>Your start and destination.</dd>
+              <dt>Board, Change, Get off tags</dt>
+              <dd>The stops where you get on the bus, switch buses, and get off.</dd>
             </dl>
             <p className="welcome-small">The line under the title shows how many buses are live, or heading to your stop, and how fresh the data is.</p>
           </details>

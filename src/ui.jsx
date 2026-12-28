@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { routeColor } from './colors.js';
 import { BUS_PATH, WALK_PATH } from './icons.js';
 
@@ -35,3 +36,26 @@ export function Minutes({ min, live = true }) {
 export const BackButton = ({ onClick }) => (
   <button type="button" className="back-btn" onClick={onClick} aria-label="Back">‹</button>
 );
+
+// A small ⓘ that opens a short explanation bubble. Works inside a clickable card: tapping it doesn't
+// trigger the card. Closes on a second tap, a tap anywhere else, or Escape.
+export function InfoTip({ text, label = 'More info' }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = e => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const esc = e => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const toggle = e => { e.stopPropagation(); e.preventDefault(); setOpen(o => !o); };
+  return (
+    <span className="infotip" ref={ref}>
+      <span role="button" tabIndex={0} aria-label={label} aria-expanded={open} className="infotip-btn"
+        onClick={toggle} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') toggle(e); }}>i</span>
+      {open && <span role="tooltip" className="infotip-pop" onClick={e => e.stopPropagation()}>{text}</span>}
+    </span>
+  );
+}

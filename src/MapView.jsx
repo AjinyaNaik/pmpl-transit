@@ -9,8 +9,8 @@ import { setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { maplibreGL } from '@maplibre/maplibre-gl-leaflet'; // vector basemap as a Leaflet layer
 import { routeColor } from './colors.js';
-import { BUS_PATH, LOCATE_PATH, PERSON_PATH } from './icons.js';
-import { fmtAway, fmtDist } from './planner.js';
+import { BUS_PATH, LOCATE_PATH, PERSON_PATH, START_PATH, FLAG_PATH, BOARD_PATH, GETOFF_PATH, CHANGE_PATH } from './icons.js';
+import { fmtAway, fmtDist, dist } from './planner.js';
 import { GEOCODER_CREDIT } from './geocode.js';
 
 const PUNE = [18.5204, 73.8567];
@@ -78,7 +78,14 @@ const yourStopIcon = walk => cached(`ys${walk}`, () => L.divIcon({
   iconSize: [0, 0], iconAnchor: [0, 0],
 }));
 
-const pinIcon = label => cached(`p${label}`, () => html(`<div class="pin ${label === 'A' ? 'start' : 'end'}"><span>${label}</span></div>`));
+const svg = (d, size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
+// Trip start: a green "origin" ring centred on the point. Destination: a red pin with a flag, tip on the point.
+const startIcon = () => cached('start', () => html(`<div class="trip-start">${svg(START_PATH, 16)}</div>`));
+const destIcon = () => cached('dest', () => html(`<div class="pin end"><span>${svg(FLAG_PATH, 15)}</span></div>`));
+// Where to board, change and get off on a planned trip: a labelled tag over a dot on the stop.
+const TRIP_STOP = { board: [BOARD_PATH, 'Board'], change: [CHANGE_PATH, 'Change'], getoff: [GETOFF_PATH, 'Get off'] };
+const tripStopIcon = kind => cached(`ts${kind}`, () => html(
+  `<div class="trip-stop ${kind}"><div class="ts-tag">${svg(TRIP_STOP[kind][0], 14)}<span>${TRIP_STOP[kind][1]}</span></div><div class="ts-stem"></div><div class="ts-dot"></div></div>`));
 
 const ago = s => {
   const d = Math.max(0, Math.round(Date.now() / 1000 - s));
@@ -160,6 +167,19 @@ function RouteLayers({ drawn }) {
       <Polyline positions={seg} interactive={false} pathOptions={{ color, weight: 7, opacity: 1 }} />
       {stops.map(([lat, lon, name], i) => {
         const first = i === 0, end = i === stops.length - 1;
+        if (partial && (first || end)) {
+          // A planned trip. A change between stops a short walk apart shows one "Change" tag (on the next
+          // leg's first stop), not two overlapping ones.
+          const next = drawn[li + 1]?.stops[0];
+          if (end && li !== last && next && dist([lat, lon], [next[0], next[1]]) < 250) return null;
+          const kind = first ? (li === 0 ? 'board' : 'change') : (li === last ? 'getoff' : 'change');
+          const tip = first ? (li === 0 ? 'Board at ' : 'Change, board at ') : (li === last ? 'Get off at ' : 'Change, get off at ');
+          return (
+            <Marker key={i} position={[lat, lon]} icon={tripStopIcon(kind)} zIndexOffset={STOP_Z + 100}>
+              <Tooltip direction="top" offset={[0, -36]}>{tip}{name}</Tooltip>
+            </Marker>
+          );
+        }
         let fill = '#fff', label = '';
         if (first) {
           fill = li === 0 ? BOARD : CHANGE;
@@ -214,8 +234,8 @@ export default function MapView({ vehicles, routes, drawn, bounds, highlight, ne
       {/* walking: the real street route once loaded, a straight dotted line until then */}
       {fromPt && firstStop && <Polyline positions={walkPaths.first ?? [fromPt, [firstStop[0], firstStop[1]]]} interactive={false} pathOptions={WALK_STYLE} />}
       {toPt && lastStop && <Polyline positions={walkPaths.last ?? [[lastStop[0], lastStop[1]], toPt]} interactive={false} pathOptions={WALK_STYLE} />}
-      {fromPt && <Marker position={fromPt} icon={pinIcon('A')} zIndexOffset={2000}><Tooltip>From: {tripEnds.from.label}</Tooltip></Marker>}
-      {toPt && <Marker position={toPt} icon={pinIcon('B')} zIndexOffset={2000}><Tooltip>To: {tripEnds.to.label}</Tooltip></Marker>}
+      {fromPt && <Marker position={fromPt} icon={startIcon()} zIndexOffset={2000}><Tooltip>Start: {tripEnds.from.label}</Tooltip></Marker>}
+      {toPt && <Marker position={toPt} icon={destIcon()} zIndexOffset={2000}><Tooltip>Destination: {tripEnds.to.label}</Tooltip></Marker>}
       {focusStops.map(([name, lat, lon], i) => (
         <Marker key={`fs-${i}`} position={[lat, lon]} icon={stopIcon(FOCUS_STOP)} zIndexOffset={STOP_Z}>
           <Tooltip direction="top" offset={[0, -30]}>Bus stop: {name}</Tooltip>

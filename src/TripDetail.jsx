@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { fmtMin, fmtDist, fmtAway, clock, headsign } from './planner.js';
 import { routeColor } from './colors.js';
 import { RouteBadge, WalkIcon, LiveIcon } from './ui.jsx';
+import { START_PATH, FLAG_PATH, BOARD_PATH, GETOFF_PATH, CHANGE_PATH } from './icons.js';
+
+const Glyph = ({ d, size = 16 }) => <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true"><path fill="currentColor" d={d} /></svg>;
 import { co2Saved, fmtKg } from './co2.js';
+import { tripFare, DAILY_PASS } from './fare.js';
 
 function Leg({ leg, li, bus, missed, boardAt, rideMin, rideBase, index, routes }) {
   const [open, setOpen] = useState(false);
@@ -14,7 +18,7 @@ function Leg({ leg, li, bus, missed, boardAt, rideMin, rideBase, index, routes }
   return (
     <li className="tl-leg" style={{ '--c': routeColor(n) }}>
       <div className="tl-stop">
-        <span className="tl-dot" />
+        <span className="tl-icon"><Glyph d={li ? CHANGE_PATH : BOARD_PATH} size={14} /></span>
         <div className="tl-text">{li ? 'Change at' : 'Board at'} <b>{name(leg.from)}</b></div>
         <div className="tl-time">{clock(boardAt)}</div>
       </div>
@@ -34,7 +38,7 @@ function Leg({ leg, li, bus, missed, boardAt, rideMin, rideBase, index, routes }
         {open && <ul className="tl-between">{between.map((s, i) => <li key={i}>{s}</li>)}</ul>}
       </div>
       <div className="tl-stop">
-        <span className="tl-dot" />
+        <span className="tl-icon"><Glyph d={GETOFF_PATH} size={14} /></span>
         <div className="tl-text">Get off at <b>{name(leg.to)}</b></div>
         <div className="tl-time">{clock(boardAt + rideMin * 60000)}</div>
       </div>
@@ -46,12 +50,36 @@ export default function TripDetail({ trip, from, to, index, routes }) {
   const { legs, est } = trip;
   const at = min => est.now + min * 60000;
   const co2 = co2Saved(index, trip);
+  const fare = tripFare(index, trip);
+  const busNo = l => routes[l.routeId]?.n ?? l.routeId;
   return (
     <div className="detail">
       <div className="detail-head">
         <div>
           <div className="detail-title">{fmtMin(est.total)}</div>
           <div className="muted">Arrive {clock(est.arrive)} · {trip.stops} stops{trip.transfers ? ' · 1 change' : ''}</div>
+        </div>
+      </div>
+      <div className="fare-card">
+        <div className="fare-row">
+          <span className="fare-label">Bus fare</span>
+          {fare.total != null
+            ? <span className="fare-total">≈ ₹{fare.total}</span>
+            : <span className="fare-na">Official info not available</span>}
+        </div>
+        {fare.legs.length > 1 && (
+          <div className="fare-legs">
+            {fare.legs.map((f, i) => (
+              <span key={i}><RouteBadge n={busNo(legs[i])} size="sm" /> {f.fare != null ? `₹${f.fare}` : 'not available'} · {f.km.toFixed(1)} km</span>
+            ))}
+            <span className="muted">One ticket per bus</span>
+          </div>
+        )}
+        <div className="fare-sub">
+          {fare.total != null
+            ? 'Adult fare, estimated from distance · confirm with the conductor'
+            : 'PMPML hasn’t published fares for rides over 20 km that we could verify · ask the conductor'}
+          {fare.total != null && fare.total * 2 >= DAILY_PASS && <> · <b>Return trip ≈ ₹{fare.total * 2}: a ₹{DAILY_PASS} daily pass covers unlimited rides in Pune & PCMC</b></>}
         </div>
       </div>
       {co2.car >= 0.01 && (
@@ -66,7 +94,7 @@ export default function TripDetail({ trip, from, to, index, routes }) {
         </div>
       )}
       <ol className="timeline">
-        <li className="tl-place start"><span className="tl-pin">A</span><b>{from.label}</b></li>
+        <li className="tl-place start"><span className="tl-pin" title="Start"><Glyph d={START_PATH} /></span><b>{from.label}</b></li>
         {from.point && (
           <li className="tl-walk"><WalkIcon /> Walk {trip.walkFromReal ? '' : '~'}{fmtDist(trip.walkFrom)} · {fmtMin(Math.max(1, est.walk1))}
             {!trip.walkFromReal && <span className="muted small"> (estimate)</span>}</li>
@@ -79,10 +107,11 @@ export default function TripDetail({ trip, from, to, index, routes }) {
           <li className="tl-walk"><WalkIcon /> Walk {trip.walkToReal ? '' : '~'}{fmtDist(trip.walkTo)} · {fmtMin(Math.max(1, est.walk2))}
             {!trip.walkToReal && <span className="muted small"> (estimate)</span>}</li>
         )}
-        <li className="tl-place end"><span className="tl-pin">B</span><b>{to.label}</b><span className="tl-time">{clock(est.arrive)}</span></li>
+        <li className="tl-place end"><span className="tl-pin" title="Destination"><Glyph d={FLAG_PATH} /></span><b>{to.label}</b><span className="tl-time">{clock(est.arrive)}</span></li>
       </ol>
       <p className="fineprint">Times use live bus positions and the PMPML timetable's run times, adjusted for live traffic measured from how fast buses are moving right now.
         Walking routes: OpenStreetMap via routing.openstreetmap.de.
+        Fares follow PMPML's distance stages (from June 2025) for an adult ticket; children, students and pass holders pay less.
         CO₂ uses the India GHG Program's road transport emission factors: a small petrol car with one person, a scooter, and a city bus per passenger.</p>
     </div>
   );

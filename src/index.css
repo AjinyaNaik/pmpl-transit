@@ -614,6 +614,23 @@ button { font: inherit; color: inherit; }
   .co2-sub { font-size: 12px; }
 }
 
+/* ---------- one-time privacy notice (bottom card) ---------- */
+.privacy-card {
+  position: fixed; z-index: 2500; left: 50%; bottom: calc(44px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(440px, calc(100vw - 24px)); box-sizing: border-box; padding: 14px 16px 12px; border-radius: 16px;
+  background: #222c34; border: 1px solid #3a4a57; border-top: 3px solid var(--accent); color: #e8eef2;
+  box-shadow: 0 -2px 0 rgba(0,0,0,.2), 0 14px 40px rgba(0,0,0,.6);
+  animation: privacy-in .35s ease-out;
+}
+.privacy-head { display: flex; align-items: center; gap: 8px; color: var(--accent); }
+.privacy-head h2 { margin: 0; font-size: 16px; font-weight: 800; color: #e8eef2; }
+.privacy-card p { margin: 6px 0 10px; font-size: 13.5px; line-height: 1.45; color: #c3ced7; }
+.privacy-actions { display: flex; justify-content: flex-end; }
+.privacy-ok { padding: 8px 22px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.privacy-ok:hover { background: var(--accent-dark); }
+@keyframes privacy-in { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .privacy-card { animation: none; } }
+
 /* ---------- ⓘ info bubble ---------- */
 .infotip { position: relative; display: inline-flex; vertical-align: middle; }
 .infotip-btn { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; margin-left: 2px;

@@ -18,6 +18,7 @@ import InAppBanner, { inAppBrowser } from './InAppBanner.jsx';
 import { feedbackEnabled } from './feedbackForm.js';
 import { COPYRIGHT } from './copyright.js';
 import { searchEvent, trackSearch } from './track.js';
+import PrivacyNotice, { privacySeen } from './Privacy.jsx';
 
 const NO_LEGS = [];
 const MOVE_THRESHOLD_M = 25; // ignore GPS jitter smaller than this
@@ -98,6 +99,7 @@ export default function App() {
   // 'welcome' on a first visit; 'guide' when reopened from the header (opens the status guide)
   const [showWelcome, setShowWelcome] = useState(() => (welcomeSeen() ? null : 'welcome'));
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(() => !privacySeen());
   // Phones: the bottom sheet starts collapsed (header + search) and expands when there is something
   // to read. Desktop ignores this (CSS only applies it on narrow screens).
   const isPhone = useIsPhone();
@@ -340,6 +342,7 @@ export default function App() {
       </aside>
       {showWelcome && <Welcome guideOpen={showWelcome === 'guide'} onClose={() => setShowWelcome(null)}
         onFeedback={feedbackEnabled ? () => { setShowWelcome(null); setFeedbackOpen(true); } : null} />}
+      {showPrivacy && !showWelcome && !feedbackOpen && <PrivacyNotice onClose={() => setShowPrivacy(false)} />}
       {feedbackOpen && <Feedback context={feedbackContext} onClose={() => setFeedbackOpen(false)} />}
     </>
   );

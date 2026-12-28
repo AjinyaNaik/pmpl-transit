@@ -3,18 +3,10 @@
 // What's sent: a random ID made on this phone (no name, number or account), the bus stops the trip
 // uses, when the bus reaches them (15-minute slots), the route numbers and whether a trip was found.
 // Never sent: addresses, coordinates or what was typed. A place you searched for is sent as its bus stop.
-// Turned off from the ⓘ guide (statsOff / setStatsOff).
+// The privacy card (src/Privacy.jsx) tells users about it once.
 
 const ID_KEY = 'pt-anon-id';
-const OFF_KEY = 'pt-stats-off';
 const REPEAT_MS = 10 * 60 * 1000; // the same stop pair again within 10 minutes counts once
-
-export function statsOff() {
-  try { return localStorage.getItem(OFF_KEY) === '1'; } catch { return false; }
-}
-export function setStatsOff(off) {
-  try { off ? localStorage.setItem(OFF_KEY, '1') : localStorage.removeItem(OFF_KEY); } catch { /* private mode */ }
-}
 
 function anonId() {
   try {
@@ -59,7 +51,6 @@ export function searchEvent(index, routes, from, to, rec) {
 
 const recent = new Map(); // "from|to" -> time last sent
 export function trackSearch(ev) {
-  if (statsOff()) return;
   const anon = anonId();
   if (!anon) return;
   const pair = `${ev.fromStop}|${ev.toStop}`;

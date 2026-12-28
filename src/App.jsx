@@ -13,6 +13,7 @@ import Nearby from './Nearby.jsx';
 import { BusIcon, BackButton } from './ui.jsx';
 import Welcome, { welcomeSeen } from './Welcome.jsx';
 import Feedback from './Feedback.jsx';
+import InstallButton from './Install.jsx';
 import InAppBanner, { inAppBrowser } from './InAppBanner.jsx';
 import { feedbackEnabled } from './feedbackForm.js';
 import { COPYRIGHT } from './copyright.js';
@@ -232,7 +233,8 @@ export default function App() {
   const closeRoute = () => { setSel(null); setPinned(false); };
 
   const newest = timestamp || Math.max(0, ...vehicles.map(v => v.ts));
-  const status = error ? <span className="err">Live feed unavailable: {error}</span>
+  const status = error === 'offline' ? <span className="err">You’re offline. Live buses will return when you reconnect.</span>
+    : error ? <span className="err">Live feed unavailable: {error}</span>
     : !loaded ? 'Connecting to live feed…'
     : filtering
       ? <><span className="live-dot" /><span>{shown.length} bus{shown.length === 1 ? '' : 'es'} heading to <b>{focusLabel}</b>{newest ? ` · ${ago(newest)}` : ''}</span></>
@@ -317,6 +319,7 @@ export default function App() {
           <span className="fb-label">Feedback</span>
         </button>
       )}
+      <InstallButton />
       {showTopbar && <Topbar>{inAppNote}{header}{searchCard}<Ticker className="ticker-top" /></Topbar>}
       <aside id="sheet">
         {!showTopbar && header}

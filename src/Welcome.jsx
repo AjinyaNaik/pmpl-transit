@@ -1,6 +1,24 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BusIcon, LiveIcon } from './ui.jsx';
 import { COPYRIGHT } from './copyright.js';
+import { statsOff, setStatsOff } from './track.js';
+
+// Privacy note with an off switch for the anonymous search stats (src/track.js).
+function StatsNote() {
+  const [off, setOff] = useState(statsOff);
+  const toggle = () => { setStatsOff(!off); setOff(!off); };
+  return (
+    <>
+      <h3>Privacy</h3>
+      <p className="welcome-small">
+        To improve the app, trip searches are counted anonymously: a random ID made on this phone, the bus stops
+        and times of the trip. No name, phone number, address or exact location is collected.{' '}
+        <button type="button" className="link-btn" onClick={toggle}>{off ? 'Turn usage stats back on' : 'Turn off usage stats'}</button>
+        {off && <span> · Off on this device.</span>}
+      </p>
+    </>
+  );
+}
 
 // First-visit welcome and disclaimer. Seen-state lives in this browser's localStorage, so it shows once
 // per browser; the "About" button in the header reopens it. Bump the key to show a changed text again.
@@ -127,6 +145,8 @@ export default function Welcome({ onClose, onFeedback, guideOpen = false }) {
             </dl>
             <p className="welcome-small">The line under the title shows how many buses are live, or heading to your stop, and how fresh the data is.</p>
           </details>
+
+          <StatsNote />
 
           <h3>Feedback welcome</h3>
           <p>

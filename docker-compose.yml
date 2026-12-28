@@ -16,5 +16,36 @@ services:
     environment:
       - NODE_ENV=development
       - CHOKIDAR_USEPOLLING=true
+      # Local testing writes usage stats to the Docker database below, never to Neon (the live site's
+      # database, set only in Vercel). This wins over anything in .env.
+      - DATABASE_URL=postgresql://pune_transit:pune_transit@db:5432/pune_transit
+
+    depends_on:
+      db:
+        condition: service_healthy
 
     restart: unless-stopped
+
+  # Local database for usage stats. The table is created from db/schema.sql on first start.
+  # Connect from the Mac with: psql postgresql://pune_transit:pune_transit@localhost:5433/pune_transit
+  db:
+    image: postgres:17-alpine
+    container_name: pmpml-live-map-db
+    environment:
+      - POSTGRES_USER=pune_transit
+      - POSTGRES_PASSWORD=pune_transit
+      - POSTGRES_DB=pune_transit
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pune_transit -d pune_transit"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  pgdata:

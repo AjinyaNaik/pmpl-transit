@@ -29,7 +29,7 @@ export default function Welcome({ onClose, onFeedback, guideOpen = false }) {
       <div className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
         <div className="welcome-head">
           <span className="brand-mark"><BusIcon size={18} /></span>
-          <h2 id="welcome-title">Welcome to PMPML Transit</h2>
+          <h2 id="welcome-title">Welcome to Pune Transit</h2>
         </div>
         <div className="welcome-body">
           <p>

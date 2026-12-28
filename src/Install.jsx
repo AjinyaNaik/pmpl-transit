@@ -22,7 +22,7 @@ export default function InstallBanner() {
         <div className="inapp-banner install-banner" role="status">
           <span className="install-ico" aria-hidden="true"><BusIcon size={18} /></span>
           <div className="inapp-text">
-            <b>Get the PMPML Transit app</b>
+            <b>Get the Pune Transit app</b>
             <div className="install-note">Free · opens full screen from your home screen · works offline</div>
           </div>
           <div className="inapp-actions">
@@ -37,7 +37,7 @@ export default function InstallBanner() {
           <div className="welcome" role="dialog" aria-modal="true" aria-labelledby="ios-title">
             <div className="welcome-head"><h2 id="ios-title">Add to your Home Screen</h2></div>
             <div className="welcome-body">
-              <p>Open PMPML Transit like an app, full screen and with its own icon:</p>
+              <p>Open Pune Transit like an app, full screen and with its own icon:</p>
               <ol className="ios-steps">
                 <li>Tap the <b>Share</b> button <ShareIcon /> in Safari’s toolbar (at the bottom, or top right on iPad).</li>
                 <li>Scroll down and tap <b>Add to Home Screen</b>.</li>

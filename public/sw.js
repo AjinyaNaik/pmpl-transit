@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ajinkya Naik. All rights reserved. See LICENSE.
-// Service worker: lets PMPML Transit install as an app and open without a connection.
+// Service worker: lets Pune Transit install as an app and open without a connection.
 // Only this site's own files are cached. The live bus feed, map tiles, search and walking routes
 // always go to the network, so bus positions are never stale.
 const SHELL = 'shell-v1';   // index.html, icons, manifest

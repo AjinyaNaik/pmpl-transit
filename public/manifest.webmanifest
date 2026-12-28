@@ -1,6 +1,6 @@
 {
-  "name": "PMPML Transit",
-  "short_name": "PMPML Transit",
+  "name": "Pune Transit",
+  "short_name": "Pune Transit",
   "description": "Live PMPML bus map and trip planner for Pune. Unofficial; not affiliated with PMPML.",
   "id": "/",
   "start_url": "/",

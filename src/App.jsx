@@ -301,7 +301,7 @@ export default function App() {
   const header = (
     <header className="sheet-head">
       <div className="brand">
-        {onBack && <BackButton onClick={onBack} />}<span className="brand-mark"><BusIcon size={16} /></span> PMPML Transit
+        {onBack && <BackButton onClick={onBack} />}<span className="brand-mark"><BusIcon size={16} /></span> Pune Transit
         <button type="button" className="about-btn" onClick={() => setShowWelcome('guide')} aria-label="About this app and how to read it">i</button>
       </div>
       <div className="status">{status}</div>

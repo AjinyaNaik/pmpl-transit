@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { legKey, fmtMin, clock } from './planner.js';
-import { RouteBadge, WalkIcon, Minutes } from './ui.jsx';
+import { RouteBadge, WalkIcon, Minutes, InfoTip } from './ui.jsx';
 import { fmtKg } from './co2.js';
 
 const MIN_WALK_SHOWN_M = 40;
@@ -23,12 +23,19 @@ function TripCard({ r, routes, recommended, selected, onPick }) {
         <div className="trip-sub">
           Arrive {clock(est.arrive)} · {r.stops} stops{r.transfers ? ' · 1 change' : ''}
         </div>
-        {r.co2?.car >= 0.01 && <div className="co2-chip">🌱 Saves {fmtKg(r.co2.car)} CO₂ vs car</div>}
+        <div className="trip-chips">
+          {r.fare && (r.fare.total != null
+            ? <span className="fare-chip" title="Estimated adult fare">≈ ₹{r.fare.total}</span>
+            : <span className="fare-chip na">Fare: official info not available</span>)}
+          {r.co2?.car >= 0.01 && <span className="co2-chip">🌱 Saves {fmtKg(r.co2.car)} CO₂ vs car</span>}
+        </div>
       </div>
       <div className="trip-next">
         <Minutes min={est.b1} />
         <div className={`leave ${est.hurry ? 'hurry' : ''}`}>
-          {!est.bus1 ? (est.missed1 ? 'Next bus too soon to catch' : 'Next bus not tracked yet')
+          {!est.bus1 ? (est.missed1
+            ? <>Next bus too soon to catch <InfoTip text="A bus is coming, but it reaches the stop before you can walk there. No next bus is live yet." /></>
+            : 'Next bus not tracked yet')
             : est.hurry ? 'Hurry!' : est.leaveIn < 1 ? 'Leave now' : `Leave in ${Math.round(est.leaveIn)} min`}
         </div>
       </div>

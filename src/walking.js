@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 // Real walking routes from the FOSSGIS OSRM server (OpenStreetMap data, foot profile; free, fair use).
-// Only the trip being shown is routed (two requests), never every candidate.
+// Only the boarding and get-off walks of the few best trips are routed (see useTrips), never every candidate.
 // The coordinates of those walks are sent to routing.openstreetmap.de. Override with VITE_WALK_ROUTER_URL.
 const FOOT_URL = import.meta.env.VITE_WALK_ROUTER_URL || 'https://routing.openstreetmap.de/routed-foot/route/v1/foot';
 
@@ -10,9 +10,11 @@ const MAX_CACHE = 200;
 
 const r5 = x => Math.round(x * 1e5) / 1e5;
 
+export const walkKey = (a, b) => `${r5(a[0])},${r5(a[1])};${r5(b[0])},${r5(b[1])}`;
+
 // a, b: [lat, lon]. Resolves to { distance: metres, durationMin, path: [[lat, lon], ...] } or null.
 export function walkRoute(a, b) {
-  const key = `${r5(a[0])},${r5(a[1])};${r5(b[0])},${r5(b[1])}`;
+  const key = walkKey(a, b);
   if (!cache.has(key)) {
     if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
     const url = `${FOOT_URL}/${r5(a[1])},${r5(a[0])};${r5(b[1])},${r5(b[0])}?overview=full&geometries=geojson`;

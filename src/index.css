@@ -58,7 +58,25 @@ button { font: inherit; color: inherit; }
   color: #fff; font: 800 13px system-ui, sans-serif; border: 3px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,.45);
 }
 .pin span { transform: rotate(45deg); }
-.pin.start { background: var(--ink); }
+.pin span svg { display: block; }
+/* trip start: green origin ring, centred on the point */
+.trip-start {
+  position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.45);
+}
+/* board / change / get off: a tag over a dot; the dot's centre is the stop */
+.trip-stop { position: absolute; left: 0; top: 0; transform: translate(-50%, calc(-100% + 6px));
+  display: flex; flex-direction: column; align-items: center; pointer-events: auto; --tc: #2e7d32; }
+.trip-stop.change { --tc: #ef6c00; }
+.trip-stop.getoff { --tc: #c62828; }
+.ts-tag { display: flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px; border-radius: 8px;
+  background: var(--tc); color: #fff; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4);
+  font: 800 12.5px/1.1 system-ui, sans-serif; white-space: nowrap; }
+.ts-tag svg { flex: none; }
+.ts-stem { width: 2px; height: 7px; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,.35); }
+.ts-dot { width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 3px solid var(--tc);
+  box-shadow: 0 1px 3px rgba(0,0,0,.4); }
 .pin.end { background: #c62828; }
 .leaflet-tooltip.next-bus-label {
   font-size: 14px; padding: 5px 10px; border-radius: 8px; border: none;
@@ -199,9 +217,11 @@ button { font: inherit; color: inherit; }
 .tl-place { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 19.5px; }
 .tl-pin {
   width: 28px; height: 28px; border-radius: 50%; flex: none; color: #fff; font-size: 14.5px; font-weight: 800;
-  display: flex; align-items: center; justify-content: center; background: var(--ink);
+  display: flex; align-items: center; justify-content: center; background: var(--accent);
 }
 .tl-place.end .tl-pin { background: #c62828; }
+.tl-icon { width: 24px; height: 24px; flex: none; border-radius: 50%; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; background: var(--c); color: #fff; }
 .tl-place .tl-time { margin-left: auto; }
 .tl-walk { display: flex; align-items: center; gap: 6px; margin-left: 10px; padding: 10px 0 10px 18px; border-left: 3px dotted #b8bfc3; color: var(--muted); font-size: 17px; }
 .tl-leg { margin: 4px 0; }
@@ -287,7 +307,7 @@ button { font: inherit; color: inherit; }
 :is(#sheet, #topbar) .rail-dot.from { border-color: var(--ink); }
 :is(#sheet, #topbar) .rail-line,
 :is(#sheet, #topbar) .tl-walk { border-left-color: var(--dotted); }
-:is(#sheet, #topbar) .tl-pin { background: var(--ink); color: #0e1215; }
+:is(#sheet, #topbar) .tl-pin { background: var(--accent); color: #fff; }
 :is(#sheet, #topbar) .tl-place.end .tl-pin { background: #e53935; color: #fff; }
 :is(#sheet, #topbar) .tl-dot,
 :is(#sheet, #topbar) .ls-dot { background: var(--card); }
@@ -592,6 +612,36 @@ button { font: inherit; color: inherit; }
   .co2-chip { font-size: 11.5px; margin-top: 4px; }
   .co2-main { font-size: 14px; }
   .co2-sub { font-size: 12px; }
+}
+
+/* ---------- ⓘ info bubble ---------- */
+.infotip { position: relative; display: inline-flex; vertical-align: middle; }
+.infotip-btn { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; margin-left: 2px;
+  border-radius: 50%; border: 1.5px solid currentColor; font: italic 700 11px/1 Georgia, serif; cursor: pointer; opacity: .85; }
+.infotip-btn:hover, .infotip-btn[aria-expanded="true"] { opacity: 1; color: #9fd0ff; }
+.infotip-pop { position: absolute; z-index: 20; right: -6px; bottom: calc(100% + 8px); width: 210px; padding: 9px 11px;
+  border-radius: 10px; background: #26333f; border: 1px solid #3b5068; color: #e6eef5; box-shadow: 0 6px 20px rgba(0,0,0,.45);
+  font-size: 13px; font-weight: 500; font-style: normal; line-height: 1.4; text-align: left; white-space: normal; cursor: default; }
+.infotip-pop::after { content: ''; position: absolute; right: 9px; top: 100%; border: 6px solid transparent; border-top-color: #26333f; }
+
+/* ---------- estimated fare ---------- */
+.trip-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.trip-chips .co2-chip { margin-top: 0; }
+.fare-chip { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #1d2a38; color: #9fd0ff; font-size: 13px; font-weight: 800; }
+.fare-chip.na { background: #23292f; color: #9aa7b2; font-weight: 600; }
+.fare-na { font-size: 14px; font-weight: 700; color: #9aa7b2; }
+.fare-card { margin: 0 0 10px; padding: 12px 14px; border-radius: 12px; background: #17212b; border: 1px solid #2a3c4e; }
+.fare-row { display: flex; justify-content: space-between; align-items: baseline; }
+.fare-label { font-size: 15px; font-weight: 700; color: #d6e4f0; }
+.fare-total { font-size: 20px; font-weight: 800; color: #9fd0ff; }
+.fare-legs { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 6px; font-size: 13.5px; color: #c4d4e2; }
+.fare-legs > span { display: inline-flex; align-items: center; gap: 5px; }
+.fare-sub { margin-top: 4px; font-size: 12.5px; line-height: 1.4; color: #8ea6bd; }
+.fare-sub b { color: #c4d4e2; font-weight: 600; }
+@media (max-width: 700px) {
+  .trip-chips { margin-top: 4px; gap: 5px; }
+  .fare-chip { font-size: 11.5px; }
+  .fare-total { font-size: 18px; }
 }
 
 /* ---------- install as an app (phones only) ---------- */

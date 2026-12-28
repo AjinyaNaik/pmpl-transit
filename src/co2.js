@@ -12,7 +12,7 @@ const KG_PER_KM = { car: 0.111, twoWheeler: 0.033, bus: 0.0152 };
 const ROAD_FACTOR = 1.1; // stop-to-stop straight lines are a little shorter than the road
 
 // Distance ridden on a leg: along its stops, from boarding to getting off.
-function legKm(index, leg) {
+export function legKm(index, leg) {
   const list = index.routes[leg.routeId];
   if (!list) return 0;
   let m = 0;

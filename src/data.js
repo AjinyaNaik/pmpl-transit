@@ -18,12 +18,14 @@ export function useFeed() {
         const feed = decodeFeed(new Uint8Array(await res.arrayBuffer()));
         if (!cancelled) setState({ ...feed, error: null, loaded: true });
       } catch (e) {
-        if (!cancelled) setState(s => ({ ...s, error: e.message, loaded: true }));
+        const error = navigator.onLine === false ? 'offline' : e.message;
+        if (!cancelled) setState(s => ({ ...s, error, loaded: true }));
       }
     }
     refresh();
     const t = setInterval(refresh, REFRESH_MS);
-    return () => { cancelled = true; clearInterval(t); };
+    window.addEventListener('online', refresh); // back from offline: don't wait for the next tick
+    return () => { cancelled = true; clearInterval(t); window.removeEventListener('online', refresh); };
   }, []);
   return state;
 }

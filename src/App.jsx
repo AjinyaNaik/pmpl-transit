@@ -13,7 +13,7 @@ import Nearby from './Nearby.jsx';
 import { BusIcon, BackButton } from './ui.jsx';
 import Welcome, { welcomeSeen } from './Welcome.jsx';
 import Feedback from './Feedback.jsx';
-import InstallButton from './Install.jsx';
+import InstallBanner from './Install.jsx';
 import InAppBanner, { inAppBrowser } from './InAppBanner.jsx';
 import { feedbackEnabled } from './feedbackForm.js';
 import { COPYRIGHT } from './copyright.js';
@@ -294,7 +294,9 @@ export default function App() {
   const onBack = sel?.kind === 'route' ? closeRoute : detailOpen && shownTrip ? () => setDetailOpen(false) : null;
 
   // Inside Instagram/Facebook/Messenger, explain why location isn't working (only once it has failed).
-  const inAppNote = inAppBrowser && geoFailed && !userLoc ? <InAppBanner /> : null;
+  const inAppNote = inAppBrowser && geoFailed && !userLoc ? <InAppBanner />
+    // Otherwise, on phones, the offer to install the app (after the welcome overlay is closed).
+    : !showWelcome ? <InstallBanner /> : null;
 
   const header = (
     <header className="sheet-head">
@@ -319,7 +321,6 @@ export default function App() {
           <span className="fb-label">Feedback</span>
         </button>
       )}
-      <InstallButton />
       {showTopbar && <Topbar>{inAppNote}{header}{searchCard}<Ticker className="ticker-top" /></Topbar>}
       <aside id="sheet">
         {!showTopbar && header}

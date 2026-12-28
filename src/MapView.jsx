@@ -64,7 +64,7 @@ const stopIcon = (color, size = 'md') => cached(`s${color}${size}`, () => html(
 const STOP_Z = 500; // above route lines, below buses
 const FOCUS_STOP = '#10b26c';
 const COMPACT_OVER = 300; // above this many buses on the map, plain dots instead of chips
-// The rider, shown as a person while exploring a route (a plain dot is enough elsewhere).
+// The rider, always shown as a person with a "You" label.
 const personIcon = () => cached('person', () => L.divIcon({
   className: 'you-marker',
   html: `<div class="you"><span class="you-pulse"></span><span class="you-badge"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="${PERSON_PATH}"/></svg></span><span class="you-label">You</span></div>`,
@@ -206,7 +206,7 @@ function RouteLayers({ drawn }) {
   ));
 }
 
-export default function MapView({ vehicles, routes, drawn, bounds, highlight, nextBuses, tripEnds, walkPaths = {}, userLoc, userAsPerson = false, yourStop = null, arriving = null, nearestStopPoint, focusStops = [], onBusClick, onLocate, onMapClick }) {
+export default function MapView({ vehicles, routes, drawn, bounds, highlight, nextBuses, tripEnds, walkPaths = {}, userLoc, yourStop = null, arriving = null, nearestStopPoint, focusStops = [], onBusClick, onLocate, onMapClick }) {
   const firstStop = drawn[0]?.stops[0];
   const lastLeg = drawn[drawn.length - 1];
   const lastStop = lastLeg?.stops[lastLeg.stops.length - 1];
@@ -234,7 +234,8 @@ export default function MapView({ vehicles, routes, drawn, bounds, highlight, ne
       {/* walking: the real street route once loaded, a straight dotted line until then */}
       {fromPt && firstStop && <Polyline positions={walkPaths.first ?? [fromPt, [firstStop[0], firstStop[1]]]} interactive={false} pathOptions={WALK_STYLE} />}
       {toPt && lastStop && <Polyline positions={walkPaths.last ?? [[lastStop[0], lastStop[1]], toPt]} interactive={false} pathOptions={WALK_STYLE} />}
-      {fromPt && <Marker position={fromPt} icon={startIcon()} zIndexOffset={2000}><Tooltip>Start: {tripEnds.from.label}</Tooltip></Marker>}
+      {/* starting from "My location": the person marker already marks the start */}
+      {fromPt && !(userLoc && dist(fromPt, userLoc) < 30) && <Marker position={fromPt} icon={startIcon()} zIndexOffset={2000}><Tooltip>Start: {tripEnds.from.label}</Tooltip></Marker>}
       {toPt && <Marker position={toPt} icon={destIcon()} zIndexOffset={2000}><Tooltip>Destination: {tripEnds.to.label}</Tooltip></Marker>}
       {focusStops.map(([name, lat, lon], i) => (
         <Marker key={`fs-${i}`} position={[lat, lon]} icon={stopIcon(FOCUS_STOP)} zIndexOffset={STOP_Z}>
@@ -246,9 +247,7 @@ export default function MapView({ vehicles, routes, drawn, bounds, highlight, ne
           <Tooltip direction="top" offset={[0, -40]}>Your stop: {yourStop.name}</Tooltip>
         </Marker>
       )}
-      {userLoc && (userAsPerson
-        ? <Marker position={userLoc} icon={personIcon()} zIndexOffset={2500} interactive={false} />
-        : <CircleMarker center={userLoc} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }} />)}
+      {userLoc && <Marker position={userLoc} icon={personIcon()} zIndexOffset={2500} interactive={false} />}
 
       {vehicles.map(v => {
         if (nextIds.has(v.id)) return null;

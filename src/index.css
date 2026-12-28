@@ -594,15 +594,15 @@ button { font: inherit; color: inherit; }
   .co2-sub { font-size: 12px; }
 }
 
-/* ---------- install as an app ---------- */
-.map-btn.install-fab { top: 172px; width: auto; height: 32px; padding: 0 11px; gap: 6px; color: #37474f; font-size: 13px; font-weight: 700; }
-.map-btn.install-fab:hover { color: #000; }
+/* ---------- install as an app (phones only) ---------- */
+.install-banner { background: #122a1f; border-color: #22573a; color: #d9f5e6; }
+.install-ico { display: inline-flex; flex: none; padding: 6px; border-radius: 9px; background: var(--accent); color: #fff; }
+.install-note { margin-top: 1px; font-size: 12px; color: #8fc4a8; }
+.install-btn.inapp-btn.primary { background: var(--accent); border-color: var(--accent); }
 .ios-steps { margin: 8px 0; padding-left: 22px; }
 .ios-steps li { margin: 8px 0; }
 .share-ico { vertical-align: -3px; color: #7cc4ff; }
 @media (max-width: 700px) {
-  .map-btn.install-fab { top: calc(var(--topbar-h, 0px) + 108px); width: 40px; height: 34px; padding: 0; }
-  .map-btn.install-fab .fb-label { display: none; }
   /* keep content above the iPhone home bar (0 everywhere else) */
   #sheet { padding-bottom: env(safe-area-inset-bottom); }
 }

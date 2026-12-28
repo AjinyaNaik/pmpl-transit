@@ -8,6 +8,8 @@ const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
 export const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 // Safari is the only iOS browser that can add a web app to the home screen... on iOS 16.4+ others can too,
 // but they show the same Share > Add to Home Screen steps, so one set of instructions covers them.
+// Phones and tablets only: on laptops and desktops the app is never offered.
+export const isMobile = isIOS || /Android|Mobi/i.test(ua);
 export const standalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
 
 // Chrome, Edge and Samsung Internet fire this once, often before React has rendered, so it is caught here.
@@ -20,6 +22,15 @@ if (typeof window !== 'undefined') {
 }
 let installed = false;
 
+// "Not now" hides the offer for a week. On iPhone, reading the steps hides it for a month, since iOS
+// can't tell a website whether it was added to the Home Screen.
+const DISMISS_KEY = 'pmpml-install-hidden-until';
+const dismissed = () => { try { return Date.now() < Number(localStorage.getItem(DISMISS_KEY) || 0); } catch { return false; } };
+export function hideInstall(days) {
+  try { localStorage.setItem(DISMISS_KEY, String(Date.now() + days * 864e5)); } catch { /* private mode */ }
+  notify();
+}
+
 export function registerServiceWorker() {
   // Only in built copies: in the dev server it would cache files that change on every save.
   if (import.meta.env.MODE !== 'production' || !('serviceWorker' in navigator)) return;
@@ -30,13 +41,12 @@ export function registerServiceWorker() {
 export function useInstall() {
   const [, tick] = useState(0);
   useEffect(() => { const f = () => tick(n => n + 1); listeners.add(f); return () => listeners.delete(f); }, []);
-  if (installed || inAppBrowser || standalone()) return { mode: null };
+  if (!isMobile || installed || inAppBrowser || standalone() || dismissed()) return { mode: null };
   if (deferred) return {
     mode: 'prompt',
     install: async () => {
       const e = deferred; deferred = null; notify();
-      e.prompt();
-      try { await e.userChoice; } catch { /* closed */ }
+      try { await e.prompt(); await e.userChoice; } catch { /* closed, or not allowed */ }
     },
   };
   if (isIOS) return { mode: 'ios' };

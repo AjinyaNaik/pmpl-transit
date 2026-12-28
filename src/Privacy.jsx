@@ -12,7 +12,7 @@ export default function PrivacyNotice({ onClose }) {
         <h2 id="privacy-title">Privacy</h2>
       </div>
       <p>
-        To improve the app, trip searches are counted anonymously: a random ID made on this phone, the bus stops
+        To improve the app, trip searches are counted anonymously: a random ID kept on this phone, the bus stops
         and times of the trip. No name, phone number, address or exact location is collected.
       </p>
       <div className="privacy-actions">

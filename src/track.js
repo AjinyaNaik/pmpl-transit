@@ -1,24 +1,15 @@
 // Anonymous usage stats: one event per trip search, sent to /api/track (see api/track.js, db/schema.sql).
 //
-// What's sent: a random ID made on this phone (no name, number or account), the bus stops the trip
-// uses, when the bus reaches them (15-minute slots), the route numbers and whether a trip was found.
+// What's sent: the bus stops the trip uses, when the bus reaches them (15-minute slots), the route
+// numbers and whether a trip was found. The visitor ID isn't made here: the server sets it as a signed
+// HttpOnly cookie that page scripts can't read or change (api/_ident.js), sent along automatically.
 // Never sent: addresses, coordinates or what was typed. A place you searched for is sent as its bus stop.
 // The privacy card (src/Privacy.jsx) tells users about it once.
 
-const ID_KEY = 'pt-anon-id';
 const REPEAT_MS = 10 * 60 * 1000; // the same stop pair again within 10 minutes counts once
 
-function anonId() {
-  try {
-    let id = localStorage.getItem(ID_KEY);
-    if (!id) {
-      const rand = crypto.randomUUID?.().replace(/-/g, '') ?? Array.from({ length: 24 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
-      id = 'u_' + rand.slice(0, 24);
-      localStorage.setItem(ID_KEY, id);
-    }
-    return id;
-  } catch { return null; }
-}
+// Earlier versions kept an ID in localStorage; the server-made cookie replaces it.
+try { localStorage.removeItem('pt-anon-id'); } catch { /* private mode */ }
 
 // Epoch ms -> "HH:MM" in Pune time, rounded down to 15 minutes.
 const IST = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -51,14 +42,12 @@ export function searchEvent(index, routes, from, to, rec) {
 
 const recent = new Map(); // "from|to" -> time last sent
 export function trackSearch(ev) {
-  const anon = anonId();
-  if (!anon) return;
   const pair = `${ev.fromStop}|${ev.toStop}`;
   if (Date.now() - (recent.get(pair) ?? 0) < REPEAT_MS) return;
   recent.set(pair, Date.now());
-  const body = JSON.stringify({ ...ev, anon });
+  const body = JSON.stringify(ev);
   try {
     if (navigator.sendBeacon?.('/api/track', new Blob([body], { type: 'application/json' }))) return;
   } catch { /* fall through */ }
-  fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+  fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true, credentials: 'same-origin' }).catch(() => {});
 }

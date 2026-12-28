@@ -11,7 +11,7 @@ function devApi() {
     name: 'dev-api',
     configureServer(server) {
       const env = loadEnv('development', process.cwd(), '');
-      for (const k of ['DATABASE_URL', 'STATS_PASSWORD']) if (env[k] && !process.env[k]) process.env[k] = env[k];
+      for (const k of ['DATABASE_URL', 'STATS_PASSWORD', 'STATS_SECRET']) if (env[k] && !process.env[k]) process.env[k] = env[k];
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url, 'http://localhost');
         const name = url.pathname.match(/^\/api\/([a-z]+)$/)?.[1];
@@ -31,7 +31,7 @@ function devApi() {
 export default defineConfig({
   plugins: [react(), devApi()],
   // Env variables the app can read. Besides VITE_*, these two exact names. Anything listed here is
-  // built into the public page, so never add a real secret (DATABASE_URL and STATS_PASSWORD stay server-side).
+  // built into the public page, so never add a real secret (DATABASE_URL, STATS_PASSWORD and STATS_SECRET stay server-side).
   envPrefix: ['VITE_', 'OLA_MAPS_KEY', 'FEEDBACK_FORM_URL'],
   server: {
     host: true,

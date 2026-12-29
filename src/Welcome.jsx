@@ -40,7 +40,7 @@ export default function Welcome({ onClose, onFeedback, guideOpen = false }) {
 
           <h3>How it works</h3>
           <ul>
-            <li><b>Live bus positions:</b> PMPML's real-time GTFS feed, via BLRTransit, refreshed every 15 seconds.</li>
+            <li><b>Live bus positions:</b> PMPML's real-time GTFS feed, via BLRTransit, refreshed every 15 seconds. GPS reports arrive a few minutes late, so moving buses are drawn where they probably are now: an estimate, not their exact position. Tap a bus to see when it last reported.</li>
             <li><b>Routes, stops and run times:</b> the open PMPML GTFS dataset (croyla/pmpml-gtfs).</li>
             <li><b>Address search:</b> {SEARCH_BY}.</li>
             <li><b>Map and walking routes:</b> OpenFreeMap and OpenStreetMap data, with walking directions from FOSSGIS OSRM.</li>

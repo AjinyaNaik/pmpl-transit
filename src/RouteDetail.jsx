@@ -3,8 +3,8 @@ import { nearestStopPos, headsign, fmtDist } from './planner.js';
 import { routeColor } from './colors.js';
 import { RouteBadge, BusIcon } from './ui.jsx';
 
-// Line view: every stop of a route with live buses shown at their nearest stop.
-export default function RouteDetail({ routeId, focusPos, yourStop, arriving, index, routes, vehicles }) {
+// Line view: every stop of a route with live buses shown at the stop nearest their estimated position.
+export default function RouteDetail({ routeId, focusPos, yourStop, arriving, index, routes, vehicles, estimated }) {
   const r = routes[routeId];
   const n = r?.n ?? routeId;
   const list = index?.routes[routeId] ?? [];
@@ -13,13 +13,14 @@ export default function RouteDetail({ routeId, focusPos, yourStop, arriving, ind
     if (!index) return m;
     for (const v of vehicles) {
       if (v.routeId !== routeId) continue;
-      const pos = nearestStopPos(index, routeId, v);
+      const [lat, lon] = estimated.get(v.id) ?? [v.lat, v.lon];
+      const pos = nearestStopPos(index, routeId, { lat, lon });
       if (pos < 0) continue;
       if (!m.has(pos)) m.set(pos, []);
       m.get(pos).push(v);
     }
     return m;
-  }, [index, vehicles, routeId]);
+  }, [index, vehicles, estimated, routeId]);
   const live = [...busesAt.values()].reduce((a, b) => a + b.length, 0);
 
   const focusRef = useRef(null);

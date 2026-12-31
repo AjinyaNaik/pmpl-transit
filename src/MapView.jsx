@@ -18,7 +18,7 @@ const PUNE = [18.5204, 73.8567];
 // Basemap: OpenFreeMap vector tiles (OpenStreetMap data; free, no key). "positron" is a light, quiet
 // style that lets routes and buses stand out. Falls back to Esri raster tiles if WebGL is unavailable.
 const BASEMAP_STYLE = import.meta.env.VITE_MAP_STYLE || 'https://tiles.openfreemap.org/styles/positron';
-const DATA_CREDITS = `Bus data: BLRTransit &amp; croyla/pmpml-gtfs (unofficial) | ${GEOCODER_CREDIT} | Walking: FOSSGIS OSRM`;
+const DATA_CREDITS = `Bus data: <a href="https://transit.bengawalk.com" target="_blank" rel="noopener">Bengawalk / BLRTransit</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>) &amp; croyla/pmpml-gtfs (unofficial) | ${GEOCODER_CREDIT} | Walking: FOSSGIS OSRM`;
 const BASEMAP_CREDITS = '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
 setWorkerUrl(maplibreWorkerUrl);
 const hasWebGL = (() => {

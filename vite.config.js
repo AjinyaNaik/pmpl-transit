@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 // In `npm run dev`, serve the Vercel functions in api/ at /api/* too, so stats can be tested locally.
 // Rows written from here are tagged env='dev' and never mix with real users ('prod').
-const API_ROUTES = ['track', 'stats'];
+const API_ROUTES = ['track', 'stats', 'feed'];
 function devApi() {
   return {
     name: 'dev-api',

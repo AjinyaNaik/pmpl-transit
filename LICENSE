@@ -18,7 +18,8 @@ terms, including:
   - open-source libraries listed in package.json (React, Leaflet, MapLibre GL and
     others), each under its own licence;
   - bus route, stop and timetable data from croyla/pmpml-gtfs (MIT-0);
-  - live bus data from the PMPML real-time feed via BLRTransit;
+  - live bus data from the PMPML real-time feed, maintained by Bengawalk and hosted
+    on BLRTransit (ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/);
   - map data (c) OpenStreetMap contributors (ODbL), map tiles from OpenFreeMap and
     OpenMapTiles, address search by Ola Maps, Photon and Nominatim, and walking
     routes from FOSSGIS OSRM.

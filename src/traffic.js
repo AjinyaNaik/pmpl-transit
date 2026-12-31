@@ -87,6 +87,21 @@ export function travelMin(list, times, at, toPos) {
   return total;
 }
 
+// The reverse of travelMin: where (timetable minutes along the route) a bus at `at` gets to after `min`
+// real minutes in the current traffic. Stops at the end of the route.
+export function advance(list, times, at, min) {
+  const now = nowS(), cityF = cityFactor(now);
+  for (let i = 0; i < list.length - 1; i++) {
+    const end = times[i + 1], part = end - Math.max(times[i], at);
+    if (part <= 0) continue;                    // stretch already behind the bus
+    const f = segFactor(segKey(list, i), cityF, now);
+    if (part * f >= min) return end - part + min / f;
+    min -= part * f;
+    at = end;
+  }
+  return Math.max(at, times[list.length - 1]);
+}
+
 // Learns from a new feed. progress(v) gives { at, times } (timetable minutes along v's route, and the
 // route's cumulative timetable) or null.
 // Safe to call twice with the same feed: a fix only counts once.

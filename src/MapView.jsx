@@ -18,7 +18,7 @@ const PUNE = [18.5204, 73.8567];
 // Basemap: OpenFreeMap vector tiles (OpenStreetMap data; free, no key). "positron" is a light, quiet
 // style that lets routes and buses stand out. Falls back to Esri raster tiles if WebGL is unavailable.
 const BASEMAP_STYLE = import.meta.env.VITE_MAP_STYLE || 'https://tiles.openfreemap.org/styles/positron';
-const DATA_CREDITS = `Bus data: BLRTransit &amp; croyla/pmpml-gtfs (unofficial) | ${GEOCODER_CREDIT} | Walking: FOSSGIS OSRM`;
+const DATA_CREDITS = `Bus data: <a href="https://transit.bengawalk.com" target="_blank" rel="noopener">Bengawalk / BLRTransit</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>) &amp; croyla/pmpml-gtfs (unofficial) | ${GEOCODER_CREDIT} | Walking: FOSSGIS OSRM`;
 const BASEMAP_CREDITS = '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
 setWorkerUrl(maplibreWorkerUrl);
 const hasWebGL = (() => {
@@ -92,13 +92,14 @@ const ago = s => {
   return d < 60 ? d + 's ago' : Math.round(d / 60) + ' min ago';
 };
 
-function BusPopup({ v, route }) {
+function BusPopup({ v, route, estimated }) {
   return (
     <div className="bus-popup">
       <b>{v.plate || v.label || v.vid || v.id}</b><br />
       {route ? <>Route <b>{route.n}</b>: {route.name}<br /></> : v.routeId && <>Route ID: {v.routeId}<br /></>}
       {v.speed != null && <>Speed: {(v.speed * 3.6).toFixed(0)} km/h<br /></>}
-      {v.ts ? <>Updated {ago(v.ts)}</> : null}
+      {estimated && <><b>Estimated position</b><br /></>}
+      {v.ts ? <>Last GPS {ago(v.ts)}</> : null}
     </div>
   );
 }
@@ -206,13 +207,14 @@ function RouteLayers({ drawn }) {
   ));
 }
 
-export default function MapView({ vehicles, routes, drawn, bounds, highlight, nextBuses, tripEnds, walkPaths = {}, userLoc, yourStop = null, arriving = null, nearestStopPoint, focusStops = [], onBusClick, onLocate, onMapClick }) {
+export default function MapView({ vehicles, estimated, routes, drawn, bounds, highlight, nextBuses, tripEnds, walkPaths = {}, userLoc, yourStop = null, arriving = null, nearestStopPoint, focusStops = [], onBusClick, onLocate, onMapClick }) {
   const firstStop = drawn[0]?.stops[0];
   const lastLeg = drawn[drawn.length - 1];
   const lastStop = lastLeg?.stops[lastLeg.stops.length - 1];
   const fromPt = tripEnds?.from?.point, toPt = tripEnds?.to?.point;
   const nextIds = new Set(nextBuses.map(n => n.v.id));
   const compact = vehicles.length > COMPACT_OVER;
+  const posOf = v => estimated.get(v.id) ?? [v.lat, v.lon]; // moved ahead by the age of its fix
 
   return (
     <MapContainer id="map" center={PUNE} zoom={13} zoomControl={false}>
@@ -256,25 +258,25 @@ export default function MapView({ vehicles, routes, drawn, bounds, highlight, ne
         const hl = highlight.includes(v.routeId);
         const eta = arriving?.get(v.id);
         return (
-          <Marker key={v.id} position={[v.lat, v.lon]}
+          <Marker key={v.id} position={posOf(v)}
             icon={hl ? busMarkerIcon(n, plateOf(v), color, 'lg', eta ?? null)
               : highlight.length > 0 ? (compact ? dotIcon(BUS_NEUTRAL, true) : busMarkerIcon(n, '', BUS_NEUTRAL, 'sm'))
               : compact ? dotIcon(BUS_NEUTRAL, false)
               : busMarkerIcon(n, plateOf(v), BUS_NEUTRAL, 'md')}
             zIndexOffset={eta != null ? 1500 : hl ? 1000 : 0}
             eventHandlers={{ click: () => v.routeId && onBusClick(v) }}>
-            <Popup><BusPopup v={v} route={routes[v.routeId]} /></Popup>
+            <Popup><BusPopup v={v} route={routes[v.routeId]} estimated={estimated.has(v.id)} /></Popup>
           </Marker>
         );
       })}
       {nextBuses.map(({ v, li, ...n }) => {
         const num = routes[v.routeId]?.n ?? v.routeId;
         return (
-          <Marker key={`next-${v.id}`} position={[v.lat, v.lon]} icon={busMarkerIcon(num, plateOf(v), routeColor(num), 'xl', null, true)} zIndexOffset={3000}>
+          <Marker key={`next-${v.id}`} position={posOf(v)} icon={busMarkerIcon(num, plateOf(v), routeColor(num), 'xl', null, true)} zIndexOffset={3000}>
             <Tooltip permanent direction="top" offset={[0, -24]} className="next-bus-label">
               {fmtAway(n, li === 0 ? 'your stop' : 'the change stop')}
             </Tooltip>
-            <Popup><BusPopup v={v} route={routes[v.routeId]} /></Popup>
+            <Popup><BusPopup v={v} route={routes[v.routeId]} estimated={estimated.has(v.id)} /></Popup>
           </Marker>
         );
       })}

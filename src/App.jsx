@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFeed, useRoutes, useNetwork, useRouteDetails } from './data.js';
 import { buildIndex, learnTraffic, legKey, dist, placeNearestStop, placeFromPoint, nearestStopPos, busesToPlace, approachingBuses, estimateTrip } from './planner.js';
+import { estimatePositions } from './estimate.js';
 import { useWalks } from './walking.js';
 import { useTrips } from './useTrips.js';
 import { layoutLegs } from './layout.js';
@@ -21,6 +22,8 @@ import { searchEvent, trackSearch } from './track.js';
 import PrivacyNotice, { privacySeen } from './Privacy.jsx';
 
 const NO_LEGS = [];
+const NO_IDS = [];
+const MAX_ROADS = 40; // load road paths for estimated positions only when this few routes are on the map
 const MOVE_THRESHOLD_M = 25; // ignore GPS jitter smaller than this
 
 const PHONE_QUERY = '(max-width: 700px)'; // keep in sync with the phone @media block in index.css
@@ -43,7 +46,7 @@ const ago = s => {
 
 // Phone top bar; publishes its height as --topbar-h so map controls and framing sit below it.
 // Always-scrolling notice about timing accuracy. The text is repeated so the loop has no gap.
-const TIMING_NOTE = 'Bus timings may be off by up to 5 minutes due to limitations in PMPML\u2019s tracking infrastructure.';
+const TIMING_NOTE = 'Bus timings may be off by up to 5 minutes due to GPS limitations.';
 function Ticker({ className = '' }) {
   return (
     <div className={`ticker ${className}`} role="note" aria-label={TIMING_NOTE}>
@@ -208,6 +211,18 @@ export default function App() {
     if (sel?.kind === 'trip') sel.legs.forEach(l => approachingBuses(index, vehicles, l).forEach(b => ids.add(b.v.id)));
     return vehicles.filter(v => ids.has(v.id));
   }, [vehicles, routes, query, sel, index, focusPlace]);
+  // Where each bus probably is now, given the age of its GPS fix (see src/estimate.js). Display only: ETAs
+  // use the real fix. Buses follow the road when their route's path is loaded; with too many routes on
+  // the map to load them all, they follow straight lines between stops.
+  const roadRoutes = useMemo(() => {
+    const ids = [...new Set(shown.map(v => v.routeId))].filter(id => routes[id]).sort();
+    return ids.length <= MAX_ROADS ? ids : NO_IDS;
+  }, [shown, routes]);
+  const roads = useRouteDetails(roadRoutes);
+  const estimated = useMemo(
+    () => (index ? estimatePositions(index, liveVehicles, { ...roads, ...details }) : new Map()),
+    [index, liveVehicles, roads, details],
+  );
   // Exploring a route: the rider's stop on it (the one picked in "Near you", else the route's stop
   // nearest to them, within 1 km), labelled on the map and in the stop list.
   const yourStop = useMemo(() => {
@@ -244,12 +259,13 @@ export default function App() {
   const closeRoute = () => { setSel(null); setPinned(false); };
 
   const newest = timestamp || Math.max(0, ...vehicles.map(v => v.ts));
+  const estNote = shown.some(v => estimated.has(v.id)) ? ' · positions estimated' : '';
   const status = error === 'offline' ? <span className="err">You’re offline. Live buses will return when you reconnect.</span>
     : error ? <span className="err">Live feed unavailable: {error}</span>
     : !loaded ? 'Connecting to live feed…'
     : filtering
-      ? <><span className="live-dot" /><span>{shown.length} bus{shown.length === 1 ? '' : 'es'} heading to <b>{focusLabel}</b>{newest ? ` · ${ago(newest)}` : ''}</span></>
-      : <><span className="live-dot" />{vehicles.length.toLocaleString()} buses live{newest ? ` · ${ago(newest)}` : ''}</>;
+      ? <><span className="live-dot" /><span>{shown.length} bus{shown.length === 1 ? '' : 'es'} heading to <b>{focusLabel}</b>{newest ? ` · ${ago(newest)}` : ''}{estNote}</span></>
+      : <><span className="live-dot" />{vehicles.length.toLocaleString()} buses live{newest ? ` · ${ago(newest)}` : ''}{estNote}</>;
 
   let body;
   const searchCard = <SearchCard index={index} from={from} to={to} setFrom={setFromByUser} setTo={setTo} userLoc={userLoc} />;
@@ -261,7 +277,7 @@ export default function App() {
   const showTopbar = isPhone && searchShown;
 
   if (sel?.kind === 'route') {
-    body = <RouteDetail routeId={sel.routeId} focusPos={yourStop?.pos ?? sel.pos} yourStop={yourStop} arriving={arriving} index={index} routes={routes} vehicles={vehicles} />;
+    body = <RouteDetail routeId={sel.routeId} focusPos={yourStop?.pos ?? sel.pos} yourStop={yourStop} arriving={arriving} index={index} routes={routes} vehicles={vehicles} estimated={estimated} />;
   } else if (detailOpen && shownTrip) {
     body = <TripDetail trip={shownTrip} from={from} to={to} index={index} routes={routes} />;
   } else {
@@ -322,7 +338,7 @@ export default function App() {
   return (
     <>
       <MapView
-        vehicles={shown} routes={routes} drawn={drawn} bounds={bounds} highlight={legRoutes}
+        vehicles={shown} estimated={estimated} routes={routes} drawn={drawn} bounds={bounds} highlight={legRoutes}
         nextBuses={nextBuses} tripEnds={tripEnds} walkPaths={{ first: walks.first?.path, last: walks.last?.path }} userLoc={userLoc} yourStop={yourStop} arriving={arriving} nearestStopPoint={nearestStop?.stopPoint} focusStops={focusStops}
         onBusClick={v => showRoute(v.routeId)} onLocate={setUserLoc}
       />

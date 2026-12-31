@@ -444,6 +444,7 @@ button { font: inherit; color: inherit; }
 .welcome-body a { color: #7cc4ff; }
 .welcome-warn { margin: 14px 0 6px; padding: 2px 14px 4px; border-radius: 12px; background: #2b2412; border: 1px solid #5a4716; }
 .welcome-warn h3 { color: #f5c451; margin-top: 10px; }
+.welcome-pmpml { margin: 10px 0 6px; padding: 2px 14px 12px; border-radius: 12px; border: 1px solid #262e34; }
 .welcome-small { font-size: 13px; color: var(--muted); }
 .welcome-ok {
   margin: 8px 20px 18px; padding: 12px; border: none; border-radius: 12px; background: var(--accent);

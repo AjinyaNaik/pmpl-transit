@@ -49,11 +49,22 @@ export default function Welcome({ onClose, onFeedback, guideOpen = false }) {
           <div className="welcome-warn">
             <h3>Bus times are estimates</h3>
             <p>
-              Arrival times won't be exact. Bus positions reach the app with a delay, some buses send
-              patchy or no GPS data, and PMPML's tracking infrastructure has its own limitations. Times are
-              adjusted for live traffic, measured from how fast buses are moving right now, but sudden jams
+              <b>⚠ Bus timings may be off by 5 minutes or more, because live GPS updates reach us late.</b>{' '}
+              Some buses also send patchy or no GPS data. Times are adjusted for live traffic, measured from how fast buses are moving right now, but sudden jams
               still catch them out, and some buses may not appear at all. Give yourself a few extra minutes.
             </p>
+          </div>
+
+          <div className="welcome-pmpml">
+            <p>
+              <b>From PMPML or Chartr?</b> Pune Transit is a free, unofficial app for Pune's bus passengers.
+              We'd love to use PMPML's official live bus API (by Chartr), with your permission, to give
+              passengers better arrival times.
+              {!onFeedback && FEEDBACK_URL && <> <a href={FEEDBACK_URL} target="_blank" rel="noreferrer">Get in touch →</a></>}
+            </p>
+            {onFeedback && (
+              <button type="button" className="fb-open" onClick={() => { markSeen(); onFeedback(); }}>Get in touch →</button>
+            )}
           </div>
 
           <p className="welcome-small">
@@ -84,7 +95,7 @@ export default function Welcome({ onClose, onFeedback, guideOpen = false }) {
               <dt><span className="g-tag">Recommended</span></dt>
               <dd>The direct bus, unless its stop is a long walk (over 600 m) and a trip with one change starts at least 300 m closer.</dd>
             </dl>
-            <p className="welcome-small">Trips are sorted by arrival time, and only trips with a live bus on the way are shown. They update as new bus positions arrive (about every 30–40 seconds). "+4 min traffic" on a ride means buses on that road are currently slower than the timetable.</p>
+            <p className="welcome-small">Trips are sorted by arrival time, and only trips with a live bus on the way are shown. They update as new bus positions arrive (about once a minute). "+4 min traffic" on a ride means buses on that road are currently slower than the timetable.</p>
 
             <h4>Trip steps</h4>
             <dl>

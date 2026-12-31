@@ -46,7 +46,7 @@ const ago = s => {
 
 // Phone top bar; publishes its height as --topbar-h so map controls and framing sit below it.
 // Always-scrolling notice about timing accuracy. The text is repeated so the loop has no gap.
-const TIMING_NOTE = 'Bus timings may be off by up to 5 minutes due to limitations in PMPML\u2019s tracking infrastructure.';
+const TIMING_NOTE = 'Bus timings may be off by up to 5 minutes due to GPS limitations.';
 function Ticker({ className = '' }) {
   return (
     <div className={`ticker ${className}`} role="note" aria-label={TIMING_NOTE}>
